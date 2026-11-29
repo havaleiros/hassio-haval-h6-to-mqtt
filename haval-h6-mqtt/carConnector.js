@@ -52,8 +52,8 @@ const APP_HEADERS = {
     appid: "6",
     enterpriseid: "CC01",
     channel: "APP",
-    cver: "1.4.2",
-    "User-Agent": "okhttp/4.9.3",
+    cver: "1.4.3",
+    "User-Agent": "Dart/3.3 (dart:io)",
     accept: "application/json",
 };
 
@@ -119,6 +119,7 @@ const { VERIFY_CODE } = process.env;
 const OTP_MIN_REISSUE_COOLDOWN_MS = 10 * 60 * 1000;
 const OTP_ERROR_COOLDOWN_MS = 30 * 60 * 1000;
 const AUTH_RETRY_COOLDOWN_MS = 5 * 60 * 1000;
+const GATEWAY_SIGNING_CODES = new Set(["607007", "607012", "607099"]);
 
 let _loginHttpsAgent = null;
 let _vehicleHttpsAgent = null;
@@ -270,6 +271,32 @@ function ensureSessionAccount() {
     }
 }
 
+function formatHttpError(err) {
+    if (!err || !err.response) {
+        return err && err.message ? err.message : String(err);
+    }
+    const status = err.response.status;
+    const body = err.response.data;
+    const headerEventId = err.response.headers && err.response.headers["block-event-id"]
+        ? String(err.response.headers["block-event-id"]).trim()
+        : "";
+    if (typeof body === "string") {
+        const trimmed = body.trim();
+        if (/^<!doctype\s+html|^<html/i.test(trimmed) || trimmed.includes("CloudWAF")) {
+            const eventMatch = trimmed.match(/id="d">([^<]+)</i);
+            const eventId = eventMatch ? eventMatch[1].trim() : headerEventId;
+            const eventInfo = eventId ? `, Event ID: ${eventId}` : "";
+            return `HTTP ${status}: bloqueado por CloudWAF/HTML${eventInfo}`;
+        }
+        return `HTTP ${status}: ${trimmed.slice(0, 240)}`;
+    }
+    try {
+        return `HTTP ${status}: ${JSON.stringify(body).slice(0, 240)}`;
+    } catch (_) {
+        return `HTTP ${status}`;
+    }
+}
+
 async function signedRequest({ method, url, data = undefined, extraHeaders = {}, httpsAgent }) {
     const bodyStr = data !== undefined && data !== null ? JSON.stringify(data) : undefined;
     const signHeaders = signRequest(method, url, bodyStr !== undefined ? bodyStr : null);
@@ -300,6 +327,13 @@ async function refreshSession(deviceid) {
     const vehicleAgent = getVehicleHttpsAgent();
     if (!vehicleAgent) return null;
 
+    if (_authBlockedUntil > Date.now()) {
+        const remainingSec = Math.ceil((_authBlockedUntil - Date.now()) / 1000);
+        const pausedErr = new Error(`Renovacao de sessao em pausa por ${remainingSec}s (${_authBlockedReason}).`);
+        pausedErr.isAuthPaused = true;
+        throw pausedErr;
+    }
+
     try {
         const extraHeaders = {
             accessToken: accessToken || "",
@@ -325,12 +359,29 @@ async function refreshSession(deviceid) {
             resetAuthCooldowns();
             return persistSessionTokens(data.data);
         }
+        if (data && data.code && GATEWAY_SIGNING_CODES.has(String(data.code))) {
+            const msg = `Assinatura de requisicao recusada pelo gateway GWM (code=${data.code}: ${data.description || ""}). Sessao preservada; atualize as chaves de assinatura do add-on.`;
+            printLog(LogType.WARNING, msg);
+            _authBlockedUntil = Date.now() + AUTH_RETRY_COOLDOWN_MS;
+            _authBlockedReason = `assinatura recusada (${data.code})`;
+            const compatErr = new Error(msg);
+            compatErr.isGatewayCompatError = true;
+            throw compatErr;
+        }
         printLog(LogType.WARNING, `Refresh token recusado (code=${data ? data.code : "unknown"}: ${data ? data.description : ""}). Limpando refreshToken e tentando novo login.`);
         if (data && data.code && data.code !== "000000") {
             storage.removeItem("refreshToken");
         }
         return null;
     } catch (err) {
+        if (err && (err.isGatewayCompatError || err.isAuthPaused)) throw err;
+        if (err && err.response && err.response.status === 418) {
+            const detail = formatHttpError(err);
+            printLog(LogType.WARNING, `Refresh token bloqueado pelo CloudWAF (${detail}). Sessao preservada e novas tentativas pausadas por ${Math.round(AUTH_RETRY_COOLDOWN_MS / 60000)} minutos.`);
+            _authBlockedUntil = Date.now() + AUTH_RETRY_COOLDOWN_MS;
+            _authBlockedReason = detail;
+            throw new Error(detail);
+        }
         const status = err.response ? err.response.status : err.message;
         printLog(LogType.WARNING, `Falha ao renovar refreshToken (${status}). Tentando novo login.`);
         return null;
@@ -495,7 +546,7 @@ async function loginWithAppPassword(deviceid) {
         }
         throw new Error(errMsg);
     } catch (err) {
-        const detail = err.response ? `HTTP ${err.response.status}: ${JSON.stringify(err.response.data)}` : err.message;
+        const detail = formatHttpError(err);
         if (!err.isAuthPaused && err.apiCode !== "308103" && _authBlockedUntil <= Date.now()) {
             _authBlockedUntil = Date.now() + AUTH_RETRY_COOLDOWN_MS;
             _authBlockedReason = detail;
@@ -766,8 +817,8 @@ const carData = {
             printLog(LogType.DEBUG, `getCarList returning data: ${Buffer.from(JSON.stringify(response.data)).toString('base64')}`);
             return response;
         } catch (e) {
-            const detail = e.response ? `HTTP ${e.response.status}: ${JSON.stringify(e.response.data)}` : e.message;
-            printLog(LogType.ERROR, `---${UserMessages.ERROR_RETRIEVING_CAR_LIST}---`, detail);
+            const detail = formatHttpError(e);
+            printLog(e && e.isAuthPaused ? LogType.DEBUG : LogType.ERROR, `---${UserMessages.ERROR_RETRIEVING_CAR_LIST}---`, detail);
             return null;
         }
     },
@@ -781,8 +832,8 @@ const carData = {
             printLog(LogType.DEBUG, `getCarInfo returning data: ${Buffer.from(JSON.stringify(data.data)).toString('base64')}`);
             return data.data;
         } catch (e) {
-            const detail = e.response ? `HTTP ${e.response.status}: ${JSON.stringify(e.response.data)}` : e.message;
-            printLog(LogType.ERROR, `---${UserMessages.ERROR_RETRIEVING_CAR_DATA}---`, detail);
+            const detail = formatHttpError(e);
+            printLog(e && e.isAuthPaused ? LogType.DEBUG : LogType.ERROR, `---${UserMessages.ERROR_RETRIEVING_CAR_DATA}---`, detail);
             return null;
         }
     },

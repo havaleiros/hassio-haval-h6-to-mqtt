@@ -1,13 +1,13 @@
 const crypto = require("crypto");
 
-// Signing profile for My GWM Brasil 1.4.2 (BR production gateway).
-// Adapted from moryoav/ha-gwm-ev (commit f771372, MIT License).
+// Signing profile for My GWM Brasil 1.4.3 (BR production gateway).
+// Adapted from moryoav/ha-gwm-ev (PR #77 / commit f771372, MIT License).
 // See THIRD_PARTY_NOTICES.md for attribution and license details.
 const BRAZIL_GWM_AUTH = {
   name: "brazil-gwm-auth",
   prefix: "gwm",
-  appKey: (process.env.GWM_APP_KEY || "9094558645").trim(),
-  appSecret: (process.env.GWM_APP_SECRET || "ceffd90b9a8c8deeb82bc9963140aede").trim(),
+  appKey: (process.env.GWM_APP_KEY || "5009324416").trim(),
+  appSecret: (process.env.GWM_APP_SECRET || "db9987198c269c2080a2ef4086f3a7df").trim(),
 };
 
 function generateNonce() {

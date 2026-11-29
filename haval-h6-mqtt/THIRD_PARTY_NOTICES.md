@@ -4,7 +4,8 @@ The Brazil (BR) authentication payloads, request-signing protocol (`gwm-auth-*`)
 and full-chain mTLS handling adapted in `signing.js` and `carConnector.js` are
 based on the reference implementation in
 [moryoav/ha-gwm-ev](https://github.com/moryoav/ha-gwm-ev), branch
-`test/brazil-region`, commit `f7713729de428ce15f35416222d1824e77033de3`
+`test/brazil-region`, commit `f7713729de428ce15f35416222d1824e77033de3`, and
+PR #77 (My GWM Brasil 1.4.3 signing rotation)
 (modules `signing.py`, `br_auth_client.py`, `br_endpoints.py`, `br_identity.py`,
 `br_material.py`, and `br_request.py`).
 
