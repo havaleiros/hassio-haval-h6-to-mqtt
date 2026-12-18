@@ -28,6 +28,9 @@ configuration:
   device_tracker_enabled:
     name: "Ativar o device tracker"
     description: "Registrará o posicionamento do veículo com rastreamento com base no intervalo configurado. Utilizado para exibição no mapa."
+  gwm_mqtt_enabled:
+    name: "Ativar telemetria push via MQTT da GWM (modo híbrido)"
+    description: "Assina o broker MQTT mTLS oficial da GWM para receber atualizações em tempo real, mantendo reconciliação HTTP periódica e fallback automático para HTTP."
   log_level:
     name: "Nível de Log"
     description: "Define o nível de verbosidade dos logs da integração."

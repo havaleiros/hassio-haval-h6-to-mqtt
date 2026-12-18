@@ -2,12 +2,16 @@ const storage = require("./storage");
 const validationSchema = require('./schema')
 const { LogType, printLog } = require('./utils');
 const carConnector = require("./carConnector");
+const { GwmMqttManager } = require("./gwmMqttClient");
+const { TelemetryController } = require("./telemetryPipeline");
 const { sensorTopics, attributeTopics } = require("./map");
 const { mqttModule, EntityType, ActionableAndLink } = require('./mqtt');
 const { checkConnection, register, remove, sendDeviceTrackerUpdate, sendMessage, sendMqtt } = mqttModule;
+const slugify = require("slugify");
 
 require("dotenv").config();
-const { REFRESH_TIME, DEVICE_TRACKER_ENABLED, VIN } = process.env;
+const { REFRESH_TIME, DEVICE_TRACKER_ENABLED, VIN, GWM_MQTT_ENABLED } = process.env;
+const isGwmMqttEnabled = String(GWM_MQTT_ENABLED || "false").trim().toLowerCase() === "true";
 
 if (REFRESH_TIME < 5) {
   printLog(LogType.ERROR, "The param `refresh_time` cannot be lower than 5.");
@@ -187,6 +191,7 @@ const runStartup = async () => {
         const data = await GetCarLastStatus(_vin);
 
         if (data && data.items) {
+          telemetry.seedStatus(_vin, data);
           printLog(LogType.STARTUP, "    Registering entities");
           //---------------------
           Object.keys(sensorTopics).forEach((code) => {
@@ -280,13 +285,30 @@ const runStartup = async () => {
 
             if (data.hasOwnProperty("latitude")) {
               let endereco = await carConnector.carTextUtil.getformattedAddress(String(data.latitude), String(data.longitude));
-              if (endereco) sendMessage(vin, "endereco_atual", endereco);
+              if (endereco) {
+                sendMessage(_vin, "endereco_atual", endereco);
+                telemetry.recordGeocode(_vin, data.latitude, data.longitude);
+              }
             }
           }
           else {
             remove(EntityType.DEVICE_TRACKER, "gwmbrasil", _vin, "DeviceTracker");
             remove(EntityType.SENSOR, "gwmbrasil", _vin, "endereco_atual");
           }
+          //---------------------
+          printLog(LogType.STARTUP, "    Registering telemetry mode diagnostic entity");
+          register(EntityType.SENSOR,
+            _vin,
+            'modo_de_telemetria',
+            'Modo de Telemetria',
+            null,
+            "None",
+            'mdi:transit-connection-variant',
+            null,
+            null,
+            null,
+            'diagnostic');
+          sendMessage(_vin, "modo_de_telemetria", "http");
           //---------------------
           printLog(LogType.STARTUP, "    Registering status message entity");
           register(entityType = EntityType.SENSOR,
@@ -318,6 +340,146 @@ const runStartup = async () => {
   return true;
 };
 
+const applyVehicleStatus = async (vin, data, source = "http") => {
+  if (!data || !data.items) {
+    printLog(LogType.ERROR, "***Failed to update status");
+    return;
+  }
+
+  let attributes = {};
+  printLog(LogType.INFO, source === "mqtt" ? "Updating status (GWM MQTT)" : "Updating status");
+
+  data.items.forEach(({ code, value }) => {
+    var entity_value = value;
+    if (sensorTopics.hasOwnProperty(code)) {
+      if (sensorTopics[code].formula && !isNaN(entity_value)) entity_value = eval(sensorTopics[code].formula.replace("value", value));
+      sendMessage(vin, code, entity_value);
+    }
+
+    if (attributeTopics.hasOwnProperty(code)) {
+      attributes[slugify(attributeTopics[code].description.toLowerCase(), "_")] = String(value);
+    }
+  });
+
+  const isDeviceTrackerEnabled = Boolean(DEVICE_TRACKER_ENABLED === 'true');
+  const hasCoords = data.latitude !== undefined && data.latitude !== null && data.longitude !== undefined && data.longitude !== null;
+  if (isDeviceTrackerEnabled && hasCoords) {
+    attributes['imsi'] = storage.getItem('imsi-' + vin);
+    attributes['icon'] = "mdi:car-electric-outline";
+
+    sendDeviceTrackerUpdate(vin, String(data.latitude), String(data.longitude), attributes);
+
+    if (telemetry.shouldGeocode(vin, data.latitude, data.longitude)) {
+      let endereco = await carConnector.carTextUtil.getformattedAddress(String(data.latitude), String(data.longitude));
+      if (endereco) {
+        sendMessage(vin, "endereco_atual", endereco);
+        telemetry.recordGeocode(vin, data.latitude, data.longitude);
+      }
+    }
+  }
+
+  if (data.hasOwnProperty("hyEngSts")) {
+    sendMessage(vin, "hyEngSts", data.hyEngSts);
+  }
+
+  const carStatus = await carConnector.carData.getStatus(vin, data);
+  let message = carConnector.carTextUtil.getVehicleStatusHardAnalysis(JSON.stringify(carStatus));
+  if (message) {
+    const formattedMessage = message.replace(/(\r\n|\n|\r)/g, " | ");
+    sendMessage(vin, "status_message", formattedMessage);
+  }
+};
+
+const FAST_REFRESH_INTERVAL_SEC = 5;
+const FAST_REFRESH_DURATION_MINUTES = 1;
+const MIN_REFRESH_TIME_SEC = 5;
+const MAX_TOKEN_TIMER_MS = 12 * 60 * 60 * 1000;
+const TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
+const TOKEN_REFRESH_RETRY_ON_ERROR_MS = 5 * 60 * 1000;
+
+let fastRefreshUntil = 0;
+let refreshTimer = null;
+let tokenRefreshTimer = null;
+
+const telemetry = new TelemetryController({
+  applyStatus: applyVehicleStatus,
+  onPostCommandPublish: () => {
+    if (fastRefreshUntil > Date.now()) {
+      fastRefreshUntil = 0;
+      scheduleNextUpdate();
+    }
+  },
+  onError: (err) => {
+    printLog(LogType.ERROR, `Erro ao aplicar telemetria MQTT: ${err && err.message ? err.message : err}`);
+  },
+});
+
+const gwmMqttManager = new GwmMqttManager({
+  getSession: carConnector.getSessionSnapshot,
+  getTlsCredentials: carConnector.getVehicleTlsCredentials,
+  onMessage: (vin, data) => {
+    const result = telemetry.handleMqttPublish(vin, data);
+    if (result.accepted) {
+      scheduleNextUpdate();
+    }
+  },
+  onModeChange: (vin, mode) => {
+    sendMessage(vin, "modo_de_telemetria", mode);
+    scheduleNextUpdate();
+  },
+});
+
+const scheduleTokenRefresh = (overrideDelayMs = null) => {
+  if (!isGwmMqttEnabled) return;
+  if (tokenRefreshTimer) {
+    clearTimeout(tokenRefreshTimer);
+    tokenRefreshTimer = null;
+  }
+  const expMs = carConnector.getAccessTokenExpiryMs();
+  if (!expMs) return;
+
+  const targetDelay = expMs - TOKEN_REFRESH_MARGIN_MS - Date.now();
+  const delayMs = overrideDelayMs !== null
+    ? overrideDelayMs
+    : Math.min(MAX_TOKEN_TIMER_MS, Math.max(30 * 1000, targetDelay));
+
+  tokenRefreshTimer = setTimeout(async () => {
+    tokenRefreshTimer = null;
+    try {
+      const refreshed = await carConnector.ensureFreshSession();
+      if (refreshed) {
+        printLog(LogType.INFO, "Sessao GWM renovada preventivamente antes da expiracao do accessToken.");
+      }
+      scheduleTokenRefresh();
+    } catch (e) {
+      printLog(LogType.WARNING, `Renovacao preventiva de accessToken adiada: ${e.message || e}`);
+      scheduleTokenRefresh(TOKEN_REFRESH_RETRY_ON_ERROR_MS);
+    }
+  }, delayMs);
+};
+
+const startRealtimeServices = () => {
+  scheduleTokenRefresh();
+  if (!isGwmMqttEnabled) return;
+  const vinList = storage.getItem('vinList') ? storage.getItem('vinList').split(',').filter(Boolean) : [];
+  if (vinList.length > 0) {
+    gwmMqttManager.start(vinList);
+  }
+};
+
+carConnector.onSessionUpdated(() => {
+  scheduleTokenRefresh();
+  if (isGwmMqttEnabled) {
+    gwmMqttManager.reconnectWithNewToken();
+  }
+});
+
+carConnector.onSessionCleared(() => {
+  if (isGwmMqttEnabled) {
+    gwmMqttManager.disconnectAll("sessao limpa");
+  }
+});
+
 let startupCompleted = false;
 let startupPromise = runStartup()
   .then((ok) => {
@@ -325,6 +487,7 @@ let startupPromise = runStartup()
       startupCompleted = true;
       printLog(LogType.STARTUP, "***STARTUP PROCESS FINISHED***");
       storage.setItem('Startup', "false");
+      startRealtimeServices();
     }
   })
   .catch((e) => {
@@ -344,62 +507,30 @@ const updateState = async () => {
         startupCompleted = true;
         printLog(LogType.STARTUP, "***STARTUP PROCESS FINISHED***");
         storage.setItem('Startup', "false");
+        startRealtimeServices();
       }
     } catch (e) {
       printLog(LogType.ERROR, '***Error on startup retry: ', e.message || e);
     }
     return;
   }
-  const vinList = storage.getItem('vinList') ? storage.getItem('vinList').split(',') : [];
+
+  const vinList = storage.getItem('vinList') ? storage.getItem('vinList').split(',').filter(Boolean) : [];
+  const isFastRefresh = Date.now() < fastRefreshUntil;
 
   for (const vin of vinList) {
-    const data = await GetCarLastStatus(vin);
-
-    let attributes = {};
-    var slugify = require("slugify");
+    const mqttActive = isGwmMqttEnabled && gwmMqttManager.isConnected(vin);
+    if (telemetry.shouldSkipHttpPoll(vin, mqttActive, isFastRefresh)) {
+      continue;
+    }
 
     try {
+      const data = await GetCarLastStatus(vin);
       if (data && data.items) {
-        printLog(LogType.INFO, "Updating status");
-        data.items.forEach(({ code, value }) => {
-          var entity_value = value;
-          if (sensorTopics.hasOwnProperty(code)) {
-            if (sensorTopics[code].formula && !isNaN(entity_value)) entity_value = eval(sensorTopics[code].formula.replace("value", value));
-
-            sendMessage(vin, code, entity_value);
-          }
-
-          if (attributeTopics.hasOwnProperty(code)) {
-            attributes[slugify(attributeTopics[code].description.toLowerCase(), "_")] = String(value);
-          }
-        });
-
-        const isDeviceTrackerEnabled = Boolean(DEVICE_TRACKER_ENABLED === 'true');
-        if (isDeviceTrackerEnabled) {
-          attributes['imsi'] = storage.getItem('imsi-' + vin);
-          attributes['icon'] = "mdi:car-electric-outline";
-
-          sendDeviceTrackerUpdate(vin, String(data.latitude), String(data.longitude), attributes);
-
-          if (data.hasOwnProperty("latitude")) {
-            let endereco = await carConnector.carTextUtil.getformattedAddress(String(data.latitude), String(data.longitude));
-            if (endereco) sendMessage(vin, "endereco_atual", endereco);
-          }
-        }
-
-        if (data.hasOwnProperty("hyEngSts")) {
-          sendMessage(vin, "hyEngSts", data.hyEngSts);
-        }
-
-        const carStatus = await carConnector.carData.getStatus(vin, data);
-        let message = carConnector.carTextUtil.getVehicleStatusHardAnalysis(JSON.stringify(carStatus));
-        if (message) {
-          const formattedMessage = message.replace(/(\r\n|\n|\r)/g, " | ");
-          sendMessage(vin, "status_message", formattedMessage);
-        }
-      }
-      else
+        await telemetry.handleHttpStatus(vin, data);
+      } else {
         printLog(LogType.ERROR, "***Failed to update status");
+      }
     } catch (e) {
       printLog(LogType.ERROR, `***Error updating information: ${e.message}`);
       process.exit(0);
@@ -407,18 +538,28 @@ const updateState = async () => {
   }
 };
 
-const FAST_REFRESH_INTERVAL_SEC = 5;
-const FAST_REFRESH_DURATION_MINUTES = 1;
-const MIN_REFRESH_TIME_SEC = 5;
-
-let fastRefreshUntil = 0;
-let refreshTimer = null;
-
 const getRefreshIntervalMs = () => {
   const isFastRefresh = Date.now() < fastRefreshUntil;
-  const defaultInterval = Math.max(MIN_REFRESH_TIME_SEC, Number(REFRESH_TIME) || MIN_REFRESH_TIME_SEC);
-  const seconds = isFastRefresh ? FAST_REFRESH_INTERVAL_SEC : defaultInterval;
-  return seconds * 1000;
+  if (isFastRefresh) {
+    return FAST_REFRESH_INTERVAL_SEC * 1000;
+  }
+  const defaultIntervalMs = Math.max(MIN_REFRESH_TIME_SEC, Number(REFRESH_TIME) || MIN_REFRESH_TIME_SEC) * 1000;
+  if (!isGwmMqttEnabled || !startupCompleted) {
+    return defaultIntervalMs;
+  }
+
+  const vinList = storage.getItem('vinList') ? storage.getItem('vinList').split(',').filter(Boolean) : [];
+  if (vinList.length === 0) {
+    return defaultIntervalMs;
+  }
+
+  const allConnected = vinList.every((vin) => gwmMqttManager.isConnected(vin));
+  if (!allConnected) {
+    return defaultIntervalMs;
+  }
+
+  const minSilenceMs = Math.min(...vinList.map((vin) => telemetry.getRemainingSilenceMs(vin)));
+  return Math.max(1000, minSilenceMs);
 };
 
 const scheduleNextUpdate = () => {
@@ -433,6 +574,7 @@ const scheduleNextUpdate = () => {
 
 const triggerFastRefresh = () => {
   printLog(LogType.INFO, `Action executed: Temporarily setting refresh interval to ${FAST_REFRESH_INTERVAL_SEC} seconds for 1 minute.`);
+  telemetry.markRemoteCommand();
   fastRefreshUntil = Date.now() + FAST_REFRESH_DURATION_MINUTES * 60 * 1000;
   scheduleNextUpdate();
 };

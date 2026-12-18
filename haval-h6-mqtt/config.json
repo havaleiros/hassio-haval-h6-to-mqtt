@@ -19,6 +19,7 @@
     "refresh_time": 30,
     "mqtt_server": "mqtt://homeassistant.local:1883",
     "device_tracker_enabled": true,
+    "gwm_mqtt_enabled": false,
     "log_level": "INFO"
   },
   "schema": {
@@ -32,6 +33,7 @@
     "mqtt_pass": "password?",
     "refresh_time": "int",
     "device_tracker_enabled": "bool",
+    "gwm_mqtt_enabled": "bool?",
     "log_level": "list(INFO|ERROR|DEBUG)"
   }
 }
