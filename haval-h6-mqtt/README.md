@@ -59,8 +59,6 @@ A GWM encerra a sessão quando a mesma conta é usada em dois lugares ao mesmo t
 - O compartilhamento expira na data definida. Renove-o antes disso para a integração não parar de funcionar.
 - Ao trocar a conta de um add-on já configurado, a sessão anterior é apagada e um novo código de verificação será necessário.
 
-Fonte: pergunta 2 das [Perguntas Recorrentes da Havaleiros Brasil](https://docs.google.com/document/d/1ZD-CQ25iMoN-V8jSYEk6GK1-j3dU-dCtMBBA2TAs9Wc/edit?tab=t.0#heading=h.ad5h9e3ides0).
-
 #### 4. Configurando o Add-on
 
 1. Após a instalação, vá até a aba **Ajustes** do add-on.
