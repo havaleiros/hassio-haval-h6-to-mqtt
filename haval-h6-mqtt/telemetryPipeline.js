@@ -158,10 +158,9 @@ class TelemetryController {
   getRemainingSilenceMs(vin) {
     const st = this._getState(vin);
     const lastActivity = Math.max(st.lastMqttReceivedAt, st.lastHttpReconciledAt);
-    if (lastActivity === 0) return st.nextReconcileIntervalMs;
-    const elapsed = this.now() - lastActivity;
-    if (elapsed >= st.nextReconcileIntervalMs) return st.nextReconcileIntervalMs;
-    return Math.max(1000, st.nextReconcileIntervalMs - elapsed);
+    // 0 = reconciliacao vencida (ex.: HTTP falhou); o chamador volta a usar refresh_time.
+    if (lastActivity === 0) return 0;
+    return Math.max(0, st.nextReconcileIntervalMs - (this.now() - lastActivity));
   }
 
   seedStatus(vin, data) {
@@ -246,6 +245,9 @@ class TelemetryController {
         if (st.pendingData) {
           const latest = st.pendingData;
           st.pendingData = null;
+          // Um HTTP mais novo ou um comando remoto pode ter chegado durante a espera.
+          const latestAcqMs = Number(latest.acquisitionTime || 0);
+          if (latestAcqMs > 0 && latestAcqMs < Math.max(st.lastAppliedAcqMs, st.lastRemoteCmdMs)) return;
           this._commitMqttData(vin, st, latest);
         }
       }, waitMs);

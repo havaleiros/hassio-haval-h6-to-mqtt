@@ -41,7 +41,27 @@ Se você está começando, recomendamos pesquisar no YouTube por tutoriais sobre
 2. Selecione o add-on **GWM Brasil com MQTT**.
 3. Clique em **Instalar** e aguarde a conclusão da instalação.
 
-#### 3. Configurando o Add-on
+#### 3. Criando uma conta exclusiva para a integração (recomendado)
+
+A GWM encerra a sessão quando a mesma conta é usada em dois lugares ao mesmo tempo (erro `607501`). Se você usar no add-on a mesma conta do seu celular, o aplicativo e a integração podem desconectar um ao outro. Por isso, sugerimos criar uma conta somente para a integração e compartilhar o veículo com ela:
+
+1. Cadastre uma nova conta no aplicativo My GWM, com um e-mail diferente do seu e ao qual você tenha acesso. O código de verificação do add-on também será enviado para ele.
+2. No aplicativo, com a **sua conta principal**, toque no ícone do carro na parte inferior da tela.
+3. Toque no ícone no canto superior direito e escolha **Compartilhar o veículo**.
+4. Toque em **Adicionar** e informe o nome e o e-mail da nova conta.
+5. Toque em **Enviar**. A nova conta receberá um código de verificação; informe-o no aplicativo da conta principal.
+6. Defina a data de validade (máximo de 1 ano) e toque em **Concluído**.
+7. Entre no aplicativo com a nova conta e confirme que o veículo aparece e que os comandos funcionam.
+8. Use o e-mail, a senha e o PIN de comandos dessa conta em `gwm_username`, `gwm_password` e `gwm_pin`.
+
+**Atenção:**
+- A data considera o horário da China. Depois do meio-dia (12h), use o dia seguinte como data inicial.
+- O compartilhamento expira na data definida. Renove-o antes disso para a integração não parar de funcionar.
+- Ao trocar a conta de um add-on já configurado, a sessão anterior é apagada e um novo código de verificação será necessário.
+
+Fonte: pergunta 2 das [Perguntas Recorrentes da Havaleiros Brasil](https://docs.google.com/document/d/1ZD-CQ25iMoN-V8jSYEk6GK1-j3dU-dCtMBBA2TAs9Wc/edit?tab=t.0#heading=h.ad5h9e3ides0).
+
+#### 4. Configurando o Add-on
 
 1. Após a instalação, vá até a aba **Ajustes** do add-on.
 2. Configure os parâmetros necessários como endereço do broker MQTT, credenciais e outras opções específicas para os veículos GWM.
@@ -51,16 +71,19 @@ gwm_username: conta_de_email_vinculada_ao_app_MyGWM
 gwm_password: senha_do_app_MyGWM
 gwm_vin: CHASSIS_DO_CARRO_PRINCIPAL_COM_LETRAS_MAIÚSCULAS
 gwm_pin: senha_de_ativação_de_comandos_no_app_MyGWM
+gwm_verify_code: código_recebido_por_e-mail (somente quando solicitado)
 mqtt_server: mqtt://homeassistant.local:1883
 mqtt_user: nome_de_usuario_do_mqtt
 mqtt_pass: senha_do_mqtt
 refresh_time: tempo_em_segundos (mínimo de 5 segundos)
 device_tracker_enabled: true [ou] false
+gwm_mqtt_enabled: true [ou] false (telemetria em tempo real, padrão false)
+log_level: INFO [ou] ERROR [ou] DEBUG
 ```
 
 ![Ajustes dos add-on](https://raw.githubusercontent.com/havaleiros/hassio-haval-h6-to-mqtt/main/haval-h6-mqtt/images/addon_settings.png)
 
-Nota: Caso os campos para configuração do MQTT não estejam disponíveis na tela, ative a opção _Mostrar opções de configuração opcionais não utilizadas_ ao final da tela.
+Nota: Caso os campos para configuração do MQTT, `gwm_verify_code` ou `gwm_mqtt_enabled` não estejam disponíveis na tela, ative a opção _Mostrar opções de configuração opcionais não utilizadas_ ao final da tela.
 
 3. Salve as configurações.
 4. Iniciando o Add-on
@@ -72,6 +95,37 @@ Nota: Caso os campos para configuração do MQTT não estejam disponíveis na te
 - Selecione _Ferramentas de desenvolvedor_.
 - Verifique se as entidades iniciadas com *sensor.gwmbrasil_* estão listadas na aba _Estado_.
 - Agora, você deve ser capaz de monitorar o seu veículo diretamente pelo painel do Home Assistant.
+
+#### 5. Obtendo o token de acesso (código de verificação por e-mail)
+
+Desde a versão 1.0.9, a GWM pode exigir a confirmação do add-on como um novo dispositivo (código `308103`). Isso acontece na primeira conexão ou ao trocar de conta:
+
+1. Inicie o add-on com `gwm_username` e `gwm_password` preenchidos.
+2. Na aba **Registro** do add-on, aguarde a mensagem `Codigo de verificacao (OTP) solicitado por e-mail`.
+3. Abra o e-mail da conta configurada e copie o código recebido.
+4. Informe o código de uma destas formas:
+   - preencha `gwm_verify_code`, salve e reinicie o add-on; ou
+   - grave somente o código no arquivo `haval_h6_verify_code.txt`, na pasta de configuração do Home Assistant (a mesma do `configuration.yaml`). Não é preciso reiniciar, e o arquivo é apagado após o uso.
+5. Confirme no registro que o veículo foi encontrado.
+
+Depois disso, o add-on guarda o token de acesso e o renova sozinho, inclusive após reinícios. O código serve uma única vez, e você pode apagar `gwm_verify_code`.
+
+Se o código for recusado ou não chegar, não reinicie o add-on repetidamente: há um intervalo de 10 a 30 minutos entre os envios, para evitar o bloqueio da conta pela GWM.
+
+#### 6. Telemetria em tempo real (opcional)
+
+Por padrão, o add-on consulta a GWM a cada `refresh_time` segundos. Com `gwm_mqtt_enabled: true`, ele também recebe os dados que o veículo envia, pelo mesmo canal usado pelo aplicativo My GWM:
+
+- **Durante o uso**, os sensores são atualizados a cada 5 segundos, no máximo. Motor, portas, travas, vidros, ar-condicionado e estado da carga são atualizados na hora.
+- **Com o veículo parado**, as consultas periódicas são suspensas. Se nenhuma mensagem chegar, o add-on faz uma consulta a cada 4 horas, aproximadamente.
+- **Se a conexão cair**, o add-on volta a consultar a cada `refresh_time` segundos até reconectar.
+- **Após um comando remoto**, o add-on consulta a cada 5 segundos, por até 1 minuto.
+
+O sensor de diagnóstico `Modo de Telemetria` mostra o modo em uso: `mqtt` (tempo real) ou `http` (consulta periódica).
+
+O servidor `mqtt_server` não muda: ele continua sendo o do seu Home Assistant. Esta opção usa outra conexão, somente de leitura, com o servidor da GWM.
+
+**Atenção:** se o sensor mostrar `mqtt` e os dados não mudarem durante o uso ou a recarga, desative a opção. Nesse caso, o veículo pode não enviar os dados por este canal, e eles só seriam atualizados a cada 4 horas.
 
 ==========================================================
 ### OPCIONAL - Instalações core ou não supervisionadas ###
@@ -109,12 +163,17 @@ VIN=XXXX
 PIN=XXXX
 REFRESH_TIME=5
 DEVICE_TRACKER_ENABLED=true
+GWM_MQTT_ENABLED=false
+VERIFY_CODE=
+STORAGE_PATH=/hassio-haval-h6-to-mqtt/data
 MQTT_USER=XXXX
 MQTT_PASS=XXXX
 MQTT_HOST=mqtt://IP_DO_SERVER_MQTT:1883
 ```
 4. `CTRL+O` + `ENTER` para salvar
 5. `CTRL+X` para sair
+
+`VERIFY_CODE` recebe o código de verificação enviado por e-mail (veja "Obtendo o token de acesso"). `STORAGE_PATH` guarda o token de acesso no volume do container, para que ele não se perca quando o container for recriado. `GWM_MQTT_ENABLED` ativa a telemetria em tempo real.
 
 #### 3. Configurando o Serviço dentro do Docker
 
@@ -404,6 +463,7 @@ Contribuições de:
 - @paulovitin
 - @bobaoapae
 - @rodrigogbs
+- @ericardobr
 
 ## Licença
 Licença MIT

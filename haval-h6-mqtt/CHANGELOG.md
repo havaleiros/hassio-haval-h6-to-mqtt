@@ -1,4 +1,18 @@
 # Changelog
+## [1.1.0] - 2026-12-26
+### Adicionado
+- Telemetria em tempo real (opcional) pelo broker MQTT da GWM, ativada com a nova configuração `gwm_mqtt_enabled` (padrão `false`). Com ela ativa, a consulta HTTP periódica fica suspensa enquanto a conexão estiver ativa, com uma reconciliação a cada ~4 horas sem mensagens, e volta automaticamente ao `refresh_time` se a conexão cair. Contribuição de @ericardobr (#41).
+- Sensor de diagnóstico `Modo de Telemetria` (`mqtt` ou `http`).
+- Renovação preventiva do token de acesso quando `gwm_mqtt_enabled` está ativo.
+- README: verificação por e-mail (OTP), conta exclusiva para a integração e telemetria em tempo real.
+
+### Modificado
+- O endereço atual passa a ser consultado no máximo uma vez por minuto e somente quando o veículo muda de posição.
+
+### Consertado
+- Com a telemetria em tempo real ativa, uma falha na reconciliação HTTP é repetida no intervalo de `refresh_time`, e não somente após outras ~4 horas.
+- Uma mensagem em espera não sobrescreve mais dados mais novos obtidos por HTTP ou após um comando remoto.
+
 ## [1.0.11] - 2026-11-28
 ### Consertado
 - Atualização do cabeçalho `User-Agent` de `okhttp/4.9.3` para `Dart/3.3 (dart:io)` em `APP_HEADERS`, corrigindo o bloqueio `HTTP 418` (CloudWAF) em `POST /app-api/api/v2.0/userAuth/loginWithPassword`.

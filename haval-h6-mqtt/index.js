@@ -559,7 +559,7 @@ const getRefreshIntervalMs = () => {
   }
 
   const minSilenceMs = Math.min(...vinList.map((vin) => telemetry.getRemainingSilenceMs(vin)));
-  return Math.max(1000, minSilenceMs);
+  return minSilenceMs > 0 ? Math.max(1000, minSilenceMs) : defaultIntervalMs;
 };
 
 const scheduleNextUpdate = () => {
