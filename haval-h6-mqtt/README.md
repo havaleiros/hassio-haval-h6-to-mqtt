@@ -69,7 +69,7 @@ gwm_username: conta_de_email_vinculada_ao_app_MyGWM
 gwm_password: senha_do_app_MyGWM
 gwm_vin: CHASSIS_DO_CARRO_PRINCIPAL_COM_LETRAS_MAIÚSCULAS
 gwm_pin: senha_de_ativação_de_comandos_no_app_MyGWM
-gwm_verify_code: código_recebido_por_e-mail (somente quando solicitado)
+gwm_verify_code: código_recebido_por_e-mail (deixe vazio até receber o código; apague para solicitar um novo)
 mqtt_server: mqtt://homeassistant.local:1883
 mqtt_user: nome_de_usuario_do_mqtt
 mqtt_pass: senha_do_mqtt
@@ -106,9 +106,19 @@ Desde a versão 1.0.9, a GWM pode exigir a confirmação do add-on como um novo 
    - grave somente o código no arquivo `haval_h6_verify_code.txt`, na pasta de configuração do Home Assistant (a mesma do `configuration.yaml`). Não é preciso reiniciar, e o arquivo é apagado após o uso.
 5. Confirme no registro que o veículo foi encontrado.
 
-Depois disso, o add-on guarda o token de acesso e o renova sozinho, inclusive após reinícios. O código serve uma única vez, e você pode apagar `gwm_verify_code`.
+Depois disso, o add-on guarda o token de acesso e o renova sozinho, inclusive após reinícios. O código serve uma única vez: apague o conteúdo de `gwm_verify_code` depois que o login funcionar.
 
-Se o código for recusado ou não chegar, não reinicie o add-on repetidamente: há um intervalo de 10 a 30 minutos entre os envios, para evitar o bloqueio da conta pela GWM.
+##### Precisa de um novo código?
+
+**É obrigatório apagar o código antigo antes de pedir outro.** Enquanto o campo `gwm_verify_code` estiver preenchido, o add-on tenta usar o código informado, não solicita um novo e o login não é concluído.
+
+1. Na configuração do add-on, apague o conteúdo de `gwm_verify_code` e salve.
+2. Reinicie o add-on. Com o campo vazio, ele solicita um novo código, enviado por e-mail.
+3. Preencha `gwm_verify_code` com o novo código, salve e reinicie o add-on mais uma vez.
+
+Na instalação via Docker, faça o mesmo com `VERIFY_CODE` no arquivo `haval-h6.env` e recrie o container com `docker compose up -d` a cada alteração.
+
+Se o novo código não chegar, não reinicie o add-on repetidamente: há um intervalo de 10 a 30 minutos entre os envios, para evitar o bloqueio da conta pela GWM.
 
 #### 6. Telemetria em tempo real (opcional)
 
