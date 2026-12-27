@@ -114,7 +114,7 @@ Se o código for recusado ou não chegar, não reinicie o add-on repetidamente: 
 
 Por padrão, o add-on consulta a GWM a cada `refresh_time` segundos. Com `gwm_mqtt_enabled: true`, ele também recebe os dados que o veículo envia, pelo mesmo canal usado pelo aplicativo My GWM:
 
-- **Durante o uso**, os sensores são atualizados a cada 5 segundos, no máximo. Motor, portas, travas, vidros, ar-condicionado e estado da carga são atualizados na hora.
+- **Durante o uso**, os sensores são atualizados conforme o veículo envia os dados: em geral, a cada 30 segundos, e com mais frequência quando algo muda. Mudanças em motor, portas, travas, vidros, ar-condicionado e estado da carga são aplicadas assim que chegam.
 - **Com o veículo parado**, as consultas periódicas são suspensas. Se nenhuma mensagem chegar, o add-on faz uma consulta a cada 4 horas, aproximadamente.
 - **Se a conexão cair**, o add-on volta a consultar a cada `refresh_time` segundos até reconectar.
 - **Após um comando remoto**, o add-on consulta a cada 5 segundos, por até 1 minuto.
