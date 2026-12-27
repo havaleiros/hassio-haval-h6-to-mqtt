@@ -150,32 +150,91 @@ function getLoginHttpsAgent() {
     return _loginHttpsAgent;
 }
 
+let _vehicleTlsCredentials = null;
+const _sessionUpdatedListeners = [];
+const _sessionClearedListeners = [];
+
+function onSessionUpdated(listener) {
+    if (typeof listener === "function") _sessionUpdatedListeners.push(listener);
+}
+
+function onSessionCleared(listener) {
+    if (typeof listener === "function") _sessionClearedListeners.push(listener);
+}
+
+function getVehicleTlsCredentials() {
+    if (_vehicleTlsCredentials) {
+        return _vehicleTlsCredentials;
+    }
+    try {
+        const certsDir = path.join(__dirname, "certs");
+        const certData = fs.readFileSync(path.join(certsDir, "gwm_general.cer"), { encoding: "utf8" });
+        const certKey = fs.readFileSync(path.join(certsDir, "gwm_general.key"), { encoding: "utf8" });
+        const ca = fs.readFileSync(path.join(certsDir, "gwm_root.cer"), { encoding: "utf8" });
+        _vehicleTlsCredentials = {
+            cert: `${certData.trim()}\n${ca.trim()}\n`,
+            key: certKey,
+        };
+        return _vehicleTlsCredentials;
+    } catch (error) {
+        printLog(LogType.ERROR, UserMessages.ERROR_READING_CERTIFICATES, error.message || error);
+        return null;
+    }
+}
+
 function getVehicleHttpsAgent() {
     if (_vehicleHttpsAgent) {
         return _vehicleHttpsAgent;
     }
-    let certData = "";
-    let certKey = "";
-    let ca = "";
-    try {
-        const certsDir = path.join(__dirname, "certs");
-        certData = fs.readFileSync(path.join(certsDir, "gwm_general.cer"), { encoding: "utf8" });
-        certKey = fs.readFileSync(path.join(certsDir, "gwm_general.key"), { encoding: "utf8" });
-        ca = fs.readFileSync(path.join(certsDir, "gwm_root.cer"), { encoding: "utf8" });
-    } catch (error) {
-        printLog(LogType.ERROR, UserMessages.ERROR_READING_CERTIFICATES, error.message || error);
+    const creds = getVehicleTlsCredentials();
+    if (!creds) {
         return null;
     }
 
     // Send leaf certificate concatenated with intermediates (IOV APP General SubCA in gwm_root.cer)
     _vehicleHttpsAgent = new https.Agent({
-        cert: `${certData.trim()}\n${ca.trim()}\n`,
-        key: certKey,
+        cert: creds.cert,
+        key: creds.key,
         minVersion: "TLSv1.2",
         ciphers: "DEFAULT:@SECLEVEL=0",
         rejectUnauthorized: true,
     });
     return _vehicleHttpsAgent;
+}
+
+function getSessionSnapshot() {
+    return {
+        accessToken: storage.getItem("accessToken") || "",
+        refreshToken: storage.getItem("refreshToken") || "",
+        gwId: storage.getItem("gwId") || "",
+        deviceId: getOrCreateDeviceId(),
+    };
+}
+
+function getAccessTokenExpiryMs() {
+    const token = storage.getItem("accessToken");
+    if (!token || typeof token !== "string") return null;
+    try {
+        const parts = token.split(".");
+        if (parts.length < 2) return null;
+        const payloadBase64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const decoded = JSON.parse(Buffer.from(payloadBase64, "base64").toString("utf8"));
+        if (typeof decoded.exp === "number" && Number.isFinite(decoded.exp)) {
+            return decoded.exp * 1000;
+        }
+        return null;
+    } catch (_) {
+        return null;
+    }
+}
+
+async function ensureFreshSession() {
+    const storedAccess = storage.getItem("accessToken");
+    if (storedAccess && !isTokenExpired(storedAccess, 300)) {
+        return false;
+    }
+    await auth({ forceRefresh: true, forceRelogin: false });
+    return true;
 }
 
 function isVerifyCodeAlreadyUsed(code) {
@@ -231,6 +290,7 @@ function resetAuthCooldowns() {
 }
 
 function persistSessionTokens(data) {
+    const prevAccessToken = storage.getItem("accessToken") || "";
     const accessToken = data.accessToken;
     const refreshToken = data.refreshToken || storage.getItem("refreshToken") || "";
     const gwId = data.gwId !== undefined && data.gwId !== null ? String(data.gwId) : (storage.getItem("gwId") || "");
@@ -239,6 +299,11 @@ function persistSessionTokens(data) {
     if (accessToken) storage.setItem("accessToken", accessToken);
     if (refreshToken) storage.setItem("refreshToken", refreshToken);
     if (gwId) storage.setItem("gwId", gwId);
+    if (accessToken && accessToken !== prevAccessToken) {
+        for (const cb of _sessionUpdatedListeners) {
+            try { cb({ accessToken, refreshToken, gwId }); } catch (_) {}
+        }
+    }
     return { accessToken, refreshToken, gwId };
 }
 
@@ -247,6 +312,9 @@ function clearStoredSession(clearRefresh = false) {
     storage.removeItem("accessToken");
     if (clearRefresh) {
         storage.removeItem("refreshToken");
+    }
+    for (const cb of _sessionClearedListeners) {
+        try { cb({ clearRefresh }); } catch (_) {}
     }
 }
 
@@ -1090,4 +1158,19 @@ const carUtil = {
     }
 }
 
-module.exports = { carData, carUtil, Actions, States, Options, auth, carTextUtil, UserMessages };
+module.exports = {
+    carData,
+    carUtil,
+    Actions,
+    States,
+    Options,
+    auth,
+    carTextUtil,
+    UserMessages,
+    getSessionSnapshot,
+    getVehicleTlsCredentials,
+    getAccessTokenExpiryMs,
+    ensureFreshSession,
+    onSessionUpdated,
+    onSessionCleared,
+};

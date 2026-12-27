@@ -61,7 +61,7 @@ const mqttModule = {
     legacyTopic = `homeassistant/sensor/${_prefix}_${vin.toLowerCase()}${code ? "_" + code : ""}/config`;
     mqttModule.sendMqtt(legacyTopic, null, { retain: false });
   },
-  async register(entityType, vin, code, entity_name, unit = null, device_class = "None", icon = null, actionable = false, initial_value = null, state_class = null) {
+  async register(entityType, vin, code, entity_name, unit = null, device_class = "None", icon = null, actionable = false, initial_value = null, state_class = null, entity_category = null) {
 
     const slugName = slugify(entity_name.toLowerCase().replace("-", "_"), "_");
     var topic = `homeassistant/${entityType.toLowerCase()}/${prefix}_${vin.toLowerCase()}_${code.toLowerCase()}/config`;
@@ -77,6 +77,10 @@ const mqttModule = {
         "manufacturer": "GWM",
       }
     };
+
+    if (entity_category) {
+      payload.entity_category = entity_category;
+    }
 
     if (entityType === EntityType.IMAGE) {
       payload.url_topic = `${prefix}_${vin.toLowerCase()}/${code.toLowerCase()}/state`;
