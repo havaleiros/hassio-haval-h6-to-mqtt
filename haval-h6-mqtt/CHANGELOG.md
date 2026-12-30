@@ -1,4 +1,8 @@
 # Changelog
+## [Não lançado]
+### Consertado
+- `Estado do Controle de Carga` só fica ligado quando o veículo está de fato carregando (`Estado da Carga` igual a 1). Antes, podia ficar ligado com o veículo aguardando a recarga.
+
 ## [1.1.0] - 2026-12-26
 ### Adicionado
 - Telemetria em tempo real (opcional) pelo broker MQTT da GWM, ativada com a nova configuração `gwm_mqtt_enabled` (padrão `false`). Com ela ativa, a consulta HTTP periódica fica suspensa enquanto a conexão estiver ativa, com uma reconciliação a cada ~4 horas sem mensagens, e volta automaticamente ao `refresh_time` se a conexão cair. Contribuição de @ericardobr (#41).

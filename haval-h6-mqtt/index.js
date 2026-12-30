@@ -9,6 +9,17 @@ const { mqttModule, EntityType, ActionableAndLink } = require('./mqtt');
 const { checkConnection, register, remove, sendDeviceTrackerUpdate, sendMessage, sendMqtt } = mqttModule;
 const slugify = require("slugify");
 
+const CHARGE_STATE_CODE = "2041142";
+const CHARGE_CONTROL_CODE = "2042082";
+// A GWM pode enviar o controle de carga ligado com o carro só aguardando; vale o Estado da Carga.
+const withRealChargeControl = (items) => {
+  const chargeState = items.find(({ code }) => String(code) === CHARGE_STATE_CODE);
+  const others = items.filter(({ code }) => String(code) !== CHARGE_CONTROL_CODE);
+  if (!chargeState) return others;
+  const charging = String(chargeState.value) === sensorTopics[CHARGE_STATE_CODE].state_charging;
+  return [...others, { code: CHARGE_CONTROL_CODE, value: charging ? "1" : "0" }];
+};
+
 require("dotenv").config();
 const { REFRESH_TIME, DEVICE_TRACKER_ENABLED, VIN, GWM_MQTT_ENABLED } = process.env;
 const isGwmMqttEnabled = String(GWM_MQTT_ENABLED || "false").trim().toLowerCase() === "true";
@@ -209,7 +220,7 @@ const runStartup = async () => {
               state_class = state_class);
           });
 
-          data.items.forEach(({ code, value }) => {
+          withRealChargeControl(data.items).forEach(({ code, value }) => {
             if (sensorTopics.hasOwnProperty(code)) {
               var entity_value = value;
               if (sensorTopics[code].formula && !isNaN(entity_value)) entity_value = eval(sensorTopics[code].formula.replace("value", value));
@@ -349,7 +360,7 @@ const applyVehicleStatus = async (vin, data, source = "http") => {
   let attributes = {};
   printLog(LogType.INFO, source === "mqtt" ? "Updating status (GWM MQTT)" : "Updating status");
 
-  data.items.forEach(({ code, value }) => {
+  withRealChargeControl(data.items).forEach(({ code, value }) => {
     var entity_value = value;
     if (sensorTopics.hasOwnProperty(code)) {
       if (sensorTopics[code].formula && !isNaN(entity_value)) entity_value = eval(sensorTopics[code].formula.replace("value", value));
