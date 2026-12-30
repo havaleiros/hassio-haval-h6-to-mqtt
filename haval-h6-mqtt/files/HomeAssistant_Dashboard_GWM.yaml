@@ -1523,7 +1523,7 @@ views:
                     - type: custom:mushroom-template-card
                       primary: Ligar A/C
                       icon: mdi:fan-clock
-                      secondary: Acionar por 15 minutos em 18°C
+                      secondary: Usa a temperatura e a duração configuradas
                       entity: button.gwmbrasil_${VEICULO}_ativacao_do_ar_condicionado
                       hold_action:
                         action: none

@@ -241,13 +241,22 @@ const sensorTopics = {
     icon: "mdi:air-conditioner",
     state_on: "1",
     state_off: "0",
-    actionable: {
-      action: "airConditioner",
-      description: "Ativação do ar condicionado",
-      entity_type: "button",
-      icon: "mdi:fan-clock",
-      link_type: "press", //(sync: sincroniza os status, toggle: invertido, press: acionamento sem sincronização)
-    }
+    actionable: [
+      {
+        action: "airConditioner",
+        description: "Ativação do ar condicionado",
+        entity_type: "button",
+        icon: "mdi:fan-clock",
+        link_type: "press", //(sync: sincroniza os status, toggle: invertido, press: acionamento sem sincronização)
+      },
+      {
+        action: "airConditionerOff",
+        description: "Desligar ar condicionado",
+        entity_type: "button",
+        icon: "mdi:fan-off",
+        link_type: "press",
+      },
+    ],
   },
   2202099: {
     description: "Estado do Purificador de Ar",

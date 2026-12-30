@@ -135,6 +135,12 @@ O servidor `mqtt_server` não muda: ele continua sendo o do seu Home Assistant. 
 
 **Atenção:** se o sensor mostrar `mqtt` e os dados não mudarem durante o uso ou a recarga, desative a opção. Nesse caso, o veículo pode não enviar os dados por este canal, e eles só seriam atualizados a cada 4 horas.
 
+#### 7. Ar-condicionado e purificador
+
+A temperatura (17 a 31 °C) e a duração (5 a 30 minutos) usadas nos comandos são ajustadas nas entidades `Temperatura do A/C`, `Duração do A/C` e `Duração do purificador`. As opções `ac_temperature`, `ac_duration_minutes` e `purifier_duration_minutes` definem somente o valor inicial.
+
+**Atenção:** o purificador pode ligar também o A/C e o motor. Não o acione com o veículo em local fechado.
+
 ==========================================================
 ### OPCIONAL - Instalações core ou não supervisionadas ###
 
@@ -174,6 +180,9 @@ DEVICE_TRACKER_ENABLED=true
 GWM_MQTT_ENABLED=false
 VERIFY_CODE=
 STORAGE_PATH=/hassio-haval-h6-to-mqtt/data
+AC_TEMPERATURE=23
+AC_DURATION_MINUTES=10
+PURIFIER_DURATION_MINUTES=10
 MQTT_USER=XXXX
 MQTT_PASS=XXXX
 MQTT_HOST=mqtt://IP_DO_SERVER_MQTT:1883
@@ -181,7 +190,7 @@ MQTT_HOST=mqtt://IP_DO_SERVER_MQTT:1883
 4. `CTRL+O` + `ENTER` para salvar
 5. `CTRL+X` para sair
 
-`VERIFY_CODE` recebe o código de verificação enviado por e-mail (veja "Obtendo o token de acesso"). `STORAGE_PATH` guarda o token de acesso no volume do container, para que ele não se perca quando o container for recriado. `GWM_MQTT_ENABLED` ativa a telemetria em tempo real.
+`VERIFY_CODE` recebe o código de verificação enviado por e-mail (veja "Obtendo o token de acesso"). `STORAGE_PATH` guarda o token de acesso no volume do container, para que ele não se perca quando o container for recriado. `GWM_MQTT_ENABLED` ativa a telemetria em tempo real. `AC_TEMPERATURE`, `AC_DURATION_MINUTES` e `PURIFIER_DURATION_MINUTES` são os valores iniciais do A/C e do purificador.
 
 #### 3. Configurando o Serviço dentro do Docker
 

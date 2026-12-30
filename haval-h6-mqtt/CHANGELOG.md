@@ -1,13 +1,16 @@
 # Changelog
 ## [Não lançado]
 ### Adicionado
-- Sliders MQTT Discovery para Temperatura do A/C (17–31 °C), Duração do A/C (5–30 min) e Duração do Purificador (5–30 min) com persistência via MQTT retain e isolamento por VIN (substitui e corrige o PR #31).
+- Sliders MQTT Discovery para Temperatura do A/C (17–31 °C), Duração do A/C (5–30 min) e Duração do Purificador (5–30 min) com persistência via MQTT retain e isolamento por VIN (#35, com base no #31). Contribuição de @ericardobr e @zeusalex.
 - Botões acionáveis para Ligar e Desligar o Purificador de Ar (`clearAir` / código `0x0C`).
 - Validação local do formato do PIN (6 dígitos) na inicialização e tratamento explícito dos códigos de PIN (`308013`, `308002`, `308011`) no retorno de comandos remotos com instrução objetiva (`Configurações do carro -> PIN`).
-- Inclusão dos carimbos de satélite da GWM (`gps_acquisition_time` e `gps_acquisition_epoch_ms`) nos atributos do `device_tracker` e criação da entidade de timestamp `sensor...horario_aquisicao_gps` (`device_class: timestamp`).
+- Inclusão dos carimbos de satélite da GWM (`gps_acquisition_time` e `gps_acquisition_epoch_ms`) nos atributos do `device_tracker` e criação da entidade de timestamp `sensor...horario_de_aquisicao_gps` (`device_class: timestamp`).
+
+### Modificado
+- O A/C passa a usar os valores dos sliders: 23 °C por 10 minutos, se nada for ajustado (antes, eram fixos em 18 °C por 15 minutos).
 
 ### Consertado
-- Desligamento seguro do ar-condicionado com envio explícito de `switchOrder: "2"` e `operationTime: "0"`.
+- Desligamento seguro do ar-condicionado com envio explícito de `switchOrder: "2"` e `operationTime: "0"`, pelo novo botão `Desligar ar condicionado`. O botão `Ativação do ar condicionado` continua somente ligando.
 - `Estado do Controle de Carga` só fica ligado quando o veículo está de fato carregando (`Estado da Carga` igual a 1). Antes, podia ficar ligado com o veículo aguardando a recarga.
 - O aviso de revisão não aparece mais antes dos 11.000 km e passa a aparecer nos múltiplos exatos de 12.000 km (#30, #32). Contribuição de @zeusalex.
 
