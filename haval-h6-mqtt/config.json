@@ -20,7 +20,10 @@
     "mqtt_server": "mqtt://homeassistant.local:1883",
     "device_tracker_enabled": true,
     "gwm_mqtt_enabled": false,
-    "log_level": "INFO"
+    "log_level": "INFO",
+    "ac_temperature": 23,
+    "ac_duration_minutes": 10,
+    "purifier_duration_minutes": 10
   },
   "schema": {
     "gwm_username": "email",
@@ -34,6 +37,9 @@
     "refresh_time": "int",
     "device_tracker_enabled": "bool",
     "gwm_mqtt_enabled": "bool?",
-    "log_level": "list(INFO|ERROR|DEBUG)"
+    "log_level": "list(INFO|ERROR|DEBUG)",
+    "ac_temperature": "int(17,31)?",
+    "ac_duration_minutes": "int(5,30)?",
+    "purifier_duration_minutes": "int(5,30)?"
   }
 }
