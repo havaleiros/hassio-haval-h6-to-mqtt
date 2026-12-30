@@ -49,11 +49,11 @@ test("sliders sao independentes por veiculo e recusam valores fora da faixa", ()
   acSettings.start(VIN);
   acSettings.start(OTHER_VIN);
   setSlider(clients[0], VIN, "ac_temperature", "20");
-  setSlider(clients[0], VIN, "ac_duration_minutes", "15");
+  setSlider(clients[0], VIN, "ac_duration_minutes", "12");
   setSlider(clients[0], VIN, "purifier_duration_minutes", "25");
   for (const invalid of ["16", "32", "abc", ""]) setSlider(clients[0], VIN, "ac_temperature", invalid);
-  assert.deepStrictEqual(acSettings.get(VIN), { temperature: "20", duration: "15", purifierDuration: "25" });
-  assert.deepStrictEqual(acSettings.get(OTHER_VIN), { temperature: "23", duration: "10", purifierDuration: "10" });
+  assert.deepStrictEqual(acSettings.get(VIN), { temperature: "20", duration: "12", purifierDuration: "25" });
+  assert.deepStrictEqual(acSettings.get(OTHER_VIN), { temperature: "18", duration: "15", purifierDuration: "10" });
 });
 
 test("A/C e purificador enviam os valores configurados", async () => {
@@ -66,7 +66,7 @@ test("A/C e purificador enviam os valores configurados", async () => {
   assert.strictEqual((await carUtil.airPurifier(true, VIN)).result, true);
   assert.strictEqual((await carUtil.airPurifier(false, VIN)).result, true);
   assert.deepStrictEqual(sent, [
-    { "0x04": { airConditioner: { operationTime: "15", switchOrder: "1", temperature: "20" } } },
+    { "0x04": { airConditioner: { operationTime: "12", switchOrder: "1", temperature: "20" } } },
     { "0x04": { airConditioner: { operationTime: "0", switchOrder: "2", temperature: "20" } } },
     { "0x0C": { operationTime: "25", switchOrder: "1" } },
     { "0x0C": { operationTime: "0", switchOrder: "2" } },

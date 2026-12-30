@@ -24,12 +24,12 @@ export LOG_LEVEL=$(bashio::config 'log_level')
 if bashio::config.has_value 'ac_temperature'; then
   export AC_TEMPERATURE=$(bashio::config 'ac_temperature')
 else
-  export AC_TEMPERATURE="23"
+  export AC_TEMPERATURE="18"
 fi
 if bashio::config.has_value 'ac_duration_minutes'; then
   export AC_DURATION_MINUTES=$(bashio::config 'ac_duration_minutes')
 else
-  export AC_DURATION_MINUTES="10"
+  export AC_DURATION_MINUTES="15"
 fi
 if bashio::config.has_value 'purifier_duration_minutes'; then
   export PURIFIER_DURATION_MINUTES=$(bashio::config 'purifier_duration_minutes')

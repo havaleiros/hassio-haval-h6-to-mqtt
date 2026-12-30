@@ -7,7 +7,7 @@
 - Inclusão dos carimbos de satélite da GWM (`gps_acquisition_time` e `gps_acquisition_epoch_ms`) nos atributos do `device_tracker` e criação da entidade de timestamp `sensor...horario_de_aquisicao_gps` (`device_class: timestamp`).
 
 ### Modificado
-- O A/C passa a usar os valores dos sliders: 23 °C por 10 minutos, se nada for ajustado (antes, eram fixos em 18 °C por 15 minutos).
+- O A/C passa a usar os valores dos sliders. Se nada for ajustado, continua em 18 °C por 15 minutos.
 
 ### Consertado
 - Desligamento seguro do ar-condicionado com envio explícito de `switchOrder: "2"` e `operationTime: "0"`, pelo novo botão `Desligar ar condicionado`. O botão `Ativação do ar condicionado` continua somente ligando.

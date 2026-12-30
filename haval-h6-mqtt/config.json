@@ -21,8 +21,8 @@
     "device_tracker_enabled": true,
     "gwm_mqtt_enabled": false,
     "log_level": "INFO",
-    "ac_temperature": 23,
-    "ac_duration_minutes": 10,
+    "ac_temperature": 18,
+    "ac_duration_minutes": 15,
     "purifier_duration_minutes": 10
   },
   "schema": {
