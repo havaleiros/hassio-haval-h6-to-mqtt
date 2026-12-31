@@ -121,6 +121,7 @@ const runStartup = async () => {
       }
 
       printLog(LogType.STARTUP, "  Retrieving car data");
+      let anyCarReady = false;
       for (const key of Object.keys(carList)) {
         printLog(LogType.STARTUP, `  Registering car: ${carList[key].vin}`);
 
@@ -222,7 +223,8 @@ const runStartup = async () => {
         }
 
         printLog(LogType.STARTUP, "    Retrieving car status");
-        const data = await GetCarLastStatus(_vin);
+        // The first read after login often times out; try once more right away.
+        const data = (await GetCarLastStatus(_vin)) || (await GetCarLastStatus(_vin));
 
         if (data && data.items) {
           telemetry.seedStatus(_vin, data);
@@ -385,14 +387,21 @@ const runStartup = async () => {
           }
 
           acSettings.start(_vin);
-
-          printLog(LogType.STARTUP, "    Activating actionables and linked entities");
-          ActionableAndLink.execute();
+          anyCarReady = true;
         }
         else {
           printLog(LogType.ERROR, "   ¡¡¡No data found. Check your configuration!!!");
         }
       }
+
+      if (!anyCarReady) {
+        printLog(LogType.ERROR, "  No car status available. Will retry on next cycle.");
+        return false;
+      }
+
+      // Once, after all cars: execute() subscribes to the topics of every registered car.
+      printLog(LogType.STARTUP, "  Activating actionables and linked entities");
+      ActionableAndLink.execute();
     }
   return true;
 };
