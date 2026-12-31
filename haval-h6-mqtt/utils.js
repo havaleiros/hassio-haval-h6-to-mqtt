@@ -1,3 +1,4 @@
+const util = require("util");
 const storage = require("./storage");
 
 function getCurrentDateTime() {
@@ -42,7 +43,19 @@ const LogType = {
   FATAL: "fatal",
 };
 
+// O registro costuma ser colado em issues públicas: e-mail e chassi nunca saem completos.
+function maskSensitive(text) {
+  return String(text)
+    .replace(/([\w.%+-]{1,2})[\w.%+-]*@([\w-]+(?:\.[\w-]+)+)/g, "$1***@$2")
+    .replace(/(?<![A-Z0-9])([A-HJ-NPR-Z0-9]{4})[A-HJ-NPR-Z0-9]{9}\d{2}(\d{2})(?![A-Z0-9])/gi, "$1...$2");
+}
+
+// Conteúdo de diagnóstico (DEBUG) em base64, já mascarado: depois de codificado, printLog não o reconheceria.
+const encodeForLog = (data) => Buffer.from(maskSensitive(JSON.stringify(data))).toString("base64");
+
 function printLog(logType, message, ...optionalParams) {
+  message = maskSensitive(message);
+  optionalParams = optionalParams.map((p) => maskSensitive(typeof p === "string" ? p : util.inspect(p)));
   const envLogLevel = process.env.LOG_LEVEL || "INFO";
 
   if (envLogLevel === "INFO" && logType === LogType.DEBUG) return;
@@ -120,4 +133,4 @@ function printLog(logType, message, ...optionalParams) {
   }
 };
 
-module.exports = { isTokenExpired, getCurrentDateTime, LogType, printLog, formatMessage };
+module.exports = { isTokenExpired, getCurrentDateTime, LogType, printLog, formatMessage, maskSensitive, encodeForLog };

@@ -21,8 +21,8 @@ else
   export GWM_MQTT_ENABLED="false"
 fi
 export LOG_LEVEL=$(bashio::config 'log_level')
-bashio::log.info "Username: ${USERNAME}."
-bashio::log.info "VIN: ${VIN}."
+bashio::log.info "Username: ${USERNAME:0:2}***@${USERNAME##*@}."
+bashio::log.info "VIN: ${VIN:0:4}...${VIN: -2}."
 bashio::log.info "Refresh time: ${REFRESH_TIME}."
 bashio::log.info "GWM MQTT enabled: ${GWM_MQTT_ENABLED}."
 bashio::log.info "Log Level: ${LOG_LEVEL}."

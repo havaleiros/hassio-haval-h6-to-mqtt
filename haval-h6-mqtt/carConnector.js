@@ -6,7 +6,7 @@ const md5 = require("md5");
 const slugify = require("slugify");
 const storage = require("./storage");
 const carTextUtil = require("./carTextUtil");
-const { isTokenExpired, LogType, printLog } = require('./utils');
+const { isTokenExpired, LogType, printLog, encodeForLog } = require('./utils');
 const { signRequest } = require("./signing");
 const { sensorTopics } = require("./map");
 const acSettings = require("./acSettings");
@@ -756,7 +756,7 @@ async function sendCmd(instructions, vin) {
     try {
         if (PIN === undefined || PIN === "") {
             const retData = { code: "9999", message: UserMessages.PIN_NOT_CONFIGURED };
-            printLog(LogType.DEBUG, `sendCmd returning data: ${Buffer.from(JSON.stringify(retData)).toString('base64')}`);
+            printLog(LogType.DEBUG, `sendCmd returning data: ${encodeForLog(retData)}`);
             return retData;
         }
 
@@ -787,7 +787,7 @@ async function sendCmd(instructions, vin) {
                         message: `${UserMessages.COMMAND_ALREADY_EXECUTING(description)} - (${lastResult.resultCode})`,
                         running: true
                     };
-                    printLog(LogType.DEBUG, `sendCmd returning data: ${Buffer.from(JSON.stringify(retData)).toString('base64')}`);
+                    printLog(LogType.DEBUG, `sendCmd returning data: ${encodeForLog(retData)}`);
                     return retData;
                 }
             }
@@ -814,7 +814,7 @@ async function sendCmd(instructions, vin) {
             }
         );
 
-        printLog(LogType.DEBUG, `sendCmd returning data: ${Buffer.from(JSON.stringify(res.data)).toString('base64')}`);
+        printLog(LogType.DEBUG, `sendCmd returning data: ${encodeForLog(res.data)}`);
         return res.data;
     } catch (err) {
         printLog(LogType.ERROR, `---${UserMessages.ERROR_SENDING_COMMAND}---`, err.message || err);
@@ -900,7 +900,7 @@ const carData = {
     async getCarList() {
         try {
             const response = await vehicleRequest("GET", `${Endpoints.apiVehicle}/globalapp/vehicle/acquireVehicles`);
-            printLog(LogType.DEBUG, `getCarList returning data: ${Buffer.from(JSON.stringify(response.data)).toString('base64')}`);
+            printLog(LogType.DEBUG, `getCarList returning data: ${encodeForLog(response.data)}`);
             return response;
         } catch (e) {
             const detail = formatHttpError(e);
@@ -915,7 +915,7 @@ const carData = {
                 printLog(LogType.ERROR, `---${UserMessages.ERROR_RETRIEVING_CAR_DATA}---`, data ? `code=${data.code} description=${data.description}` : "empty response");
                 return null;
             }
-            printLog(LogType.DEBUG, `getCarInfo returning data: ${Buffer.from(JSON.stringify(data.data)).toString('base64')}`);
+            printLog(LogType.DEBUG, `getCarInfo returning data: ${encodeForLog(data.data)}`);
             return data.data;
         } catch (e) {
             const detail = formatHttpError(e);
@@ -956,7 +956,7 @@ const carData = {
                     };
                 }
             }
-            printLog(LogType.DEBUG, `getStatus returning data: ${Buffer.from(JSON.stringify(status)).toString('base64')}`);
+            printLog(LogType.DEBUG, `getStatus returning data: ${encodeForLog(status)}`);
             return status;
         } catch (e) {
             printLog(LogType.ERROR, `---${UserMessages.ERROR_RETRIEVING_CAR_STATUS}---`, e.message || e);
@@ -985,7 +985,7 @@ const carData = {
                     return `${startDate} ${startTimeFormatted} ~ ${endDate} ${endTimeFormatted}`;
                 });
 
-                printLog(LogType.DEBUG, `getChargingLogs returning data: ${Buffer.from(JSON.stringify(formattedList)).toString('base64')}`);
+                printLog(LogType.DEBUG, `getChargingLogs returning data: ${encodeForLog(formattedList)}`);
                 return formattedList;
             }
             else

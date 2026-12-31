@@ -17,6 +17,7 @@
 - O aviso de revisão não aparece mais antes dos 11.000 km e passa a aparecer nos múltiplos exatos de 12.000 km (#30, #32). Contribuição de @zeusalex.
 
 ### Segurança
+- O registro do add-on não mostra mais o e-mail e o chassi completos.
 - Dependências `axios`, `follow-redirects` e `ws` atualizadas, corrigindo as vulnerabilidades apontadas pelo `npm audit`.
 
 ## [1.1.0] - 2026-12-26
