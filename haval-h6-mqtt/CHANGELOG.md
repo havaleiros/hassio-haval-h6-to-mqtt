@@ -8,7 +8,7 @@
 - Inclusão dos carimbos de satélite da GWM (`gps_acquisition_time` e `gps_acquisition_epoch_ms`) nos atributos do `device_tracker` e criação da entidade de timestamp `sensor...horario_de_aquisicao_gps` (`device_class: timestamp`).
 
 ### Modificado
-- O A/C passa a usar os valores dos sliders. Se nada for ajustado, continua em 18 °C por 15 minutos.
+- O A/C passa a usar os valores dos sliders. O padrão continua em 18 °C por 15 minutos e, depois de alterados, os últimos valores usados são mantidos.
 - README: controles no relógio adicionados direto pelo aplicativo do Home Assistant, no lugar das ações do iOS, removidas do aplicativo na versão 2026.7.
 
 ### Consertado

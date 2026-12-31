@@ -34,9 +34,3 @@ configuration:
   log_level:
     name: "Log Level"
     description: "Set the verbosity level of the integration's logs."
-  ac_temperature:
-    name: "Initial A/C Temperature (°C)"
-    description: "Initial value only (17–31). After first start, use the \"Temperatura do A/C\" slider entity in Home Assistant."
-  ac_duration_minutes:
-    name: "Initial A/C Duration (minutes)"
-    description: "Initial value only (5–30). After first start, use the \"Duração do A/C e do purificador\" slider entity in Home Assistant."

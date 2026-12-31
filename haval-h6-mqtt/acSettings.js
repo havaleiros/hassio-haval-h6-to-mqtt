@@ -1,14 +1,13 @@
 // A/C temperature, A/C and purifier duration (number) and purifier mode (switch) as Home Assistant entities (MQTT discovery).
 // With purifier mode on, the A/C button starts the purifier, whose command takes no temperature.
-// Values live in retained MQTT state topics, so they survive add-on/HA restarts; the add-on options
-// (AC_TEMPERATURE / AC_DURATION_MINUTES) are only the initial values when nothing is retained yet.
+// Values live in retained MQTT state topics, so the last ones used survive add-on/HA restarts; "def" applies only before the first change.
 // State is tracked per VIN so multi-vehicle accounts have independent slider values.
 const mqtt = require("mqtt");
 const { LogType, printLog } = require("./utils");
 
 const SETTINGS = {
-  ac_temperature: { name: "Temperatura do A/C", min: 17, max: 31, unit: "°C", icon: "mdi:thermometer", env: "AC_TEMPERATURE", def: 18 },
-  ac_duration_minutes: { name: "Duração do A/C e do purificador", min: 5, max: 30, unit: "min", icon: "mdi:timer-outline", env: "AC_DURATION_MINUTES", def: 15 },
+  ac_temperature: { name: "Temperatura do A/C", min: 17, max: 31, unit: "°C", icon: "mdi:thermometer", def: 18 },
+  ac_duration_minutes: { name: "Duração do A/C e do purificador", min: 5, max: 30, unit: "min", icon: "mdi:timer-outline", def: 15 },
 };
 const PURIFIER_MODE = "purifier_mode";
 
@@ -20,7 +19,7 @@ const parse = (value, s) => {
 };
 
 const defaults = { [PURIFIER_MODE]: "OFF" };
-for (const [key, s] of Object.entries(SETTINGS)) defaults[key] = parse(process.env[s.env], s) ?? s.def;
+for (const [key, s] of Object.entries(SETTINGS)) defaults[key] = s.def;
 
 const valuesByVin = new Map();
 const startedVins = new Set();
