@@ -1,4 +1,8 @@
 # Changelog
+## [Não lançado]
+### Consertado
+- Quando a primeira leitura de status falha na inicialização, ela é repetida e, se nenhum veículo responder, a inicialização é refeita no ciclo seguinte. Antes, os botões ficavam sem efeito até reiniciar o add-on.
+
 ## [1.1.1] - 2026-12-30
 ### Adicionado
 - Sliders MQTT Discovery para a temperatura do A/C (17–31 °C) e a duração do A/C e do purificador (5–30 min), com persistência via MQTT retain e isolamento por VIN (#28, #35, com base no #31). Contribuição de @ericardobr e @zeusalex.
