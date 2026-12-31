@@ -1523,7 +1523,12 @@ views:
                     - type: custom:mushroom-template-card
                       primary: Ligar A/C
                       icon: mdi:fan-clock
-                      secondary: Usa a temperatura e a duração configuradas
+                      secondary: >-
+                        Acionar por {{
+                        states('number.gwmbrasil_${VEICULO}_ac_duration_minutes') | int(15)
+                        }} minutos em {{
+                        states('number.gwmbrasil_${VEICULO}_ac_temperature') | int(18)
+                        }}°C
                       entity: button.gwmbrasil_${VEICULO}_ativacao_do_ar_condicionado
                       hold_action:
                         action: none
@@ -1550,6 +1555,8 @@ views:
                           states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor'].state
 
                           === '1' ? 'none' : 'block' }
+                    - entity: number.gwmbrasil_${VEICULO}_ac_duration_minutes
+                      name: Duração do A/C
                     - type: custom:template-entity-row
                       entity: >-
                         binary_sensor.gwmbrasil_${VEICULO}_estado_do_purificador_de_ar
@@ -1568,6 +1575,53 @@ views:
                               display: none
                             {% endif %} !important;
                           }              
+                    - type: custom:mushroom-template-card
+                      primary: Ligar purificador
+                      icon: mdi:air-purifier
+                      secondary: >-
+                        Acionar por {{
+                        states('number.gwmbrasil_${VEICULO}_purifier_duration_minutes') | int(10)
+                        }} minutos
+                      entity: button.gwmbrasil_${VEICULO}_ligar_purificador_de_ar
+                      hold_action:
+                        action: none
+                      tap_action:
+                        action: toggle
+                        confirmation:
+                          text: >-
+                            Tem certeza de que deseja ligar o purificador? O motor e o ar
+                            condicionado também podem ser ligados: não use em local fechado.
+                            O veículo tem que estar trancado, desligado e, para modelos PHEV,
+                            não pode estar em carregamento ou com o plugue conectado.
+                      card_mod:
+                        style: >
+                          :host {
+                            display: ${
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar'].state
+
+                          === 'on' ? 'none' :
+
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava'].state
+
+                          === 'on' ? 'none' :
+
+                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor'].state
+
+                          === '1' ? 'none' :
+
+                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_modelo_do_veiculo'].state.includes('TANK')
+
+                          ? 'none' : 'block' }
+                    - entity: number.gwmbrasil_${VEICULO}_purifier_duration_minutes
+                      name: Duração do purificador
+                      card_mod:
+                        style: |
+                          :host {
+                            {% set modelo = states('sensor.gwmbrasil_${VEICULO}_modelo_do_veiculo').split(' ') %}
+                            {% if 'TANK' in modelo %}
+                              display: none
+                            {% endif %} !important;
+                          }
                   card_mod:
                     style: |
                       ha-card {
