@@ -1509,8 +1509,15 @@ views:
               cards:
                 - type: entities
                   entities:
-                    - entity: sensor.gwmbrasil_${VEICULO}_temperatura_da_cabine
-                      name: Temperatura da cabine
+                    - type: conditional
+                      conditions:
+                        - entity: sensor.gwmbrasil_${VEICULO}_temperatura_da_cabine
+                          state_not:
+                            - unknown
+                            - unavailable
+                      row:
+                        entity: sensor.gwmbrasil_${VEICULO}_temperatura_da_cabine
+                        name: Temperatura da cabine
                     - type: custom:template-entity-row
                       entity: >-
                         binary_sensor.gwmbrasil_${VEICULO}_estado_do_ar_condicionado
