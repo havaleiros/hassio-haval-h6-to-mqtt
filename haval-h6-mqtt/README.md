@@ -137,7 +137,7 @@ O servidor `mqtt_server` não muda: ele continua sendo o do seu Home Assistant. 
 
 #### 7. Ar-condicionado e purificador
 
-A temperatura (17 a 31 °C) e a duração (5 a 30 minutos) são ajustadas nas entidades `Temperatura do A/C` e `Duração do A/C e do purificador`. O padrão é 18 °C por 15 minutos. Depois de alterados, os últimos valores usados são mantidos, mesmo após reiniciar.
+A temperatura (16 a 31 °C) e a duração (1 a 30 minutos) são ajustadas nas entidades `Temperatura do A/C` e `Duração do A/C e do purificador`. O padrão é 18 °C por 15 minutos. Depois de alterados, os últimos valores usados são mantidos, mesmo após reiniciar.
 
 Com o switch `Usar purificador de ar` ligado, o botão `Ativação do ar condicionado` liga o purificador no lugar do A/C, com a mesma duração. O comando do purificador não usa temperatura, e por isso `Temperatura do A/C` fica indisponível. O botão `Desligar ar condicionado` desliga o que estiver em uso.
 

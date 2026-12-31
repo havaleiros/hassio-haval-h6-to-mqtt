@@ -6,8 +6,8 @@ const mqtt = require("mqtt");
 const { LogType, printLog } = require("./utils");
 
 const SETTINGS = {
-  ac_temperature: { name: "Temperatura do A/C", min: 17, max: 31, unit: "°C", icon: "mdi:thermometer", def: 18 },
-  ac_duration_minutes: { name: "Duração do A/C e do purificador", min: 5, max: 30, unit: "min", icon: "mdi:timer-outline", def: 15 },
+  ac_temperature: { name: "Temperatura do A/C", min: 16, max: 31, unit: "°C", icon: "mdi:thermometer", def: 18 },
+  ac_duration_minutes: { name: "Duração do A/C e do purificador", min: 1, max: 30, unit: "min", icon: "mdi:timer-outline", def: 15 },
 };
 const PURIFIER_MODE = "purifier_mode";
 

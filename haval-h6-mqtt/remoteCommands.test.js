@@ -52,7 +52,7 @@ test("sliders sao independentes por veiculo e recusam valores fora da faixa", ()
   acSettings.start(OTHER_VIN);
   setSlider(clients[0], VIN, "ac_temperature", "20");
   setSlider(clients[0], VIN, "ac_duration_minutes", "12");
-  for (const invalid of ["16", "32", "abc", ""]) setSlider(clients[0], VIN, "ac_temperature", invalid);
+  for (const invalid of ["15", "32", "abc", ""]) setSlider(clients[0], VIN, "ac_temperature", invalid);
   assert.deepStrictEqual(acSettings.get(VIN), { temperature: "20", duration: "12", purifier: false });
   assert.deepStrictEqual(acSettings.get(OTHER_VIN), { temperature: "18", duration: "15", purifier: false });
 });
