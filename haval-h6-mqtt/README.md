@@ -334,84 +334,31 @@ Nota 2: Caso a pressão dos pneus seja exibida com a unidade de medida `kPa`, to
 
 ![Funções de controle remoto, histórico de carga e mapa com histórico](https://raw.githubusercontent.com/havaleiros/hassio-haval-h6-to-mqtt/main/haval-h6-mqtt/images/HomeAssistant_Example_Functions.png)
 
-### Configuração do controle do ar-condicionado via Smart Watch no Home Assistant Companion
+### Controles do veículo no relógio
 
-A configuração para smart watch funciona tanto para Android quanto para iOS. No entanto, este guia aborda somente a configuração para iOS.
+Os botões do veículo podem ser adicionados diretamente no aplicativo do Home Assistant, sem alterar o `configuration.yaml` e sem criar automações.
 
-Verifique a documentação do Home Assistant para a configuração de dispositivos Android. Em resumo, basta configurar os botões de acionamento das ações como favoritos e estes serão exibidos no Home Assistant Companion para Android.
+#### Apple Watch
 
-#### Adicionando "ios" e as configurações de botões no `configuration.yaml`
+É necessário o Home Assistant Companion 2026.8 ou mais recente no iPhone.
 
-Para integrar o controle do ar-condicionado do Haval H6 com o Home Assistant, siga os seguintes passos para configurar o `configuration.yaml`:
+1. No iPhone, abra as configurações do aplicativo do Home Assistant e, em `Apple Watch`, toque em `Configuração`.
+2. Toque em `Adicionar item` e selecione as entidades desejadas do veículo:
+   - `Ativação do ar condicionado`
+   - `Desligar ar condicionado`
+   - `Usar purificador de ar` (opcional)
+   - `Interromper carregamento` (opcional)
+3. Em cada item, altere o nome, o ícone e as cores, se quiser. Recomendamos ativar `Exigir confirmação`, para evitar acionamentos acidentais.
+4. Toque em `Salvar` e atualize o aplicativo no relógio.
 
-1. **Adicionando o componente iOS:**
-O Home Assistant tem suporte para dispositivos iOS nativamente, permitindo que você receba notificações e execute automações através do seu iPhone ou iPad.
+**Já usava a configuração anterior?** As ações do iOS (`ios:` > `actions` no `configuration.yaml`) foram removidas do aplicativo na versão 2026.7 e não funcionam mais. Depois de adicionar os itens acima, você pode apagar essas ações e a automação ou o blueprint "GWM Brasil – Controles iOS do Veículo".
 
-No seu arquivo `configuration.yaml`, adicione a seguinte linha para habilitar o suporte ao iOS:
+#### Relógios com Wear OS (Android)
 
-```yaml
-ios:
-  actions:
-    - name: AC Haval
-      background_color: "#141717"
-      label:
-        text: "Ligar A/C"
-        color: "#FFFFFF"
-      icon:
-        icon: mdi:car-estate
-        color: "#FFFFFF"
-    - name: Interromper carregamento
-      background_color: "#FF0000"
-      label:
-        text: "Parar carga"
-        color: "#FFFFFF"
-      icon:
-        icon: mdi:ev-plug-type2
-        color: "#FFFFFF"
-```
+1. No relógio, abra o Home Assistant e entre com a sua conta, com a ajuda do celular pareado.
+2. No celular, abra as configurações do aplicativo do Home Assistant, acesse a opção do Wear OS e adicione as mesmas entidades aos favoritos.
 
-2. **Configurando os botões em seu aplicativo para Apple Watch:**
-Para integrar os controles de seu veículo em seu Apple Watch, certifique-se de seguir as instruções de instalação deste repositório e, em seguida, adicione a automação ou entidade correspondente ao ar-condicionado no seu Home Assistant. Um exemplo de configuração dos botões pode ser visto abaixo e utilizado seguindo os passos.
-
-#### Passo a Passo para adicionar no `automation.yaml`:
-
-[![Clique para configurar a automação necessária em seu Home Assistant.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgist.github.com%2Fhavaleiros%2F8ec9ebd57d2d6e3adede854352c7764f)
-
-Caso o botão acima não funcione, você pode importar o blueprint diretamente de [https://gist.github.com/havaleiros/8ec9ebd57d2d6e3adede854352c7764f](https://gist.github.com/havaleiros/8ec9ebd57d2d6e3adede854352c7764f).
-
-Para configuração manual:
-1. Acesse o arquivo `automation.yaml` da sua instalação do Home Assistant.
-2. Adicione a seguinte automação ao final do arquivo ou em uma seção apropriada:
-  ```yaml
-  - alias: "Acionamento temporário do A/C do veículo"
-    initial_state: true
-    trigger:
-     - platform: event
-      event_type: ios.action_fired
-      event_data:
-        actionName: "AC Haval"
-    action:
-     - service: button.press
-      target:
-        entity_id: button.gwmbrasil_{chassis}_ativacao_do_ar_condicionado
-
-  - alias: "Interromper carregamento"
-    initial_state: true
-    trigger:
-     - platform: event
-      event_type: ios.action_fired
-      event_data:
-        actionName: "Interromper carregamento"
-    action:
-     - service: button.press
-      target:
-        entity_id: button.gwmbrasil_{chassis}_interromper_carregamento
-  ```
-3. Substitua `{chassis}` pelo código de chassis do seu veículo, utilizando letras minúsculas. Remova também as chaves ({}) na substituição.
-4. Salve o arquivo.
-5. Reinicie o Home Assistant para aplicar as alterações.
-
-Agora, os controles estarão configurados e poderão ser acionados diretamente pelos botões no aplicativo Home Assistant Companion em seu smart watch. _Caso tenha problemas em atualizar as opções exibidas no relógio, remova o aplicativo via celular e instale novamente_.
+Mais detalhes na documentação oficial: [Apple Watch](https://companion.home-assistant.io/docs/apple-watch/) e [Wear OS](https://companion.home-assistant.io/docs/wear-os/).
 
 ![Botão no Apple Watch](https://raw.githubusercontent.com/havaleiros/hassio-haval-h6-to-mqtt/main/haval-h6-mqtt/images/HA_Companion_watchOS.png)
 

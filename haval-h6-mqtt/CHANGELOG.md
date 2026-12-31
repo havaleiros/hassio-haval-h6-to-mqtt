@@ -9,6 +9,7 @@
 
 ### Modificado
 - O A/C passa a usar os valores dos sliders. Se nada for ajustado, continua em 18 °C por 15 minutos.
+- README: controles no relógio adicionados direto pelo aplicativo do Home Assistant, no lugar das ações do iOS, removidas do aplicativo na versão 2026.7.
 
 ### Consertado
 - Desligamento seguro do ar-condicionado com envio explícito de `switchOrder: "2"` e `operationTime: "0"`, pelo novo botão `Desligar ar condicionado`, que também desliga o purificador. O botão `Ativação do ar condicionado` continua somente ligando.
