@@ -15,6 +15,9 @@
 - `Estado do Controle de Carga` só fica ligado quando o veículo está de fato carregando (`Estado da Carga` igual a 1). Antes, podia ficar ligado com o veículo aguardando a recarga.
 - O aviso de revisão não aparece mais antes dos 11.000 km e passa a aparecer nos múltiplos exatos de 12.000 km (#30, #32). Contribuição de @zeusalex.
 
+### Segurança
+- Dependências `axios`, `follow-redirects` e `ws` atualizadas, corrigindo as vulnerabilidades apontadas pelo `npm audit`.
+
 ## [1.1.0] - 2026-12-26
 ### Adicionado
 - Telemetria em tempo real (opcional) pelo broker MQTT da GWM, ativada com a nova configuração `gwm_mqtt_enabled` (padrão `false`). Com ela ativa, a consulta HTTP periódica fica suspensa enquanto a conexão estiver ativa, com uma reconciliação a cada ~4 horas sem mensagens, e volta automaticamente ao `refresh_time` se a conexão cair. Contribuição de @ericardobr (#41).
