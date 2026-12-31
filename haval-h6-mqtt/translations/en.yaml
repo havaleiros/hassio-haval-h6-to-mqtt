@@ -39,7 +39,4 @@ configuration:
     description: "Initial value only (17–31). After first start, use the \"Temperatura do A/C\" slider entity in Home Assistant."
   ac_duration_minutes:
     name: "Initial A/C Duration (minutes)"
-    description: "Initial value only (5–30). After first start, use the \"Duração do A/C\" slider entity in Home Assistant."
-  purifier_duration_minutes:
-    name: "Initial Purifier Duration (minutes)"
-    description: "Initial value only (5–30). After first start, use the \"Duração do purificador\" slider entity in Home Assistant."
+    description: "Initial value only (5–30). After first start, use the \"Duração do A/C e do purificador\" slider entity in Home Assistant."

@@ -13,6 +13,8 @@ Object.assign(process.env, { PIN: "123456", USERNAME: "t@example.com", PASSWORD:
 // API GWM e broker simulados: nada sai para a rede.
 const sent = [];
 let acOn = "0";
+let purifierOn = "0";
+let lock = "0";
 let reply = { code: "000000", description: "SUCCESS" };
 const jwt = () => `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 86400 })).toString("base64url")}.s`;
 const mock = (name, exports) => {
@@ -22,7 +24,7 @@ const mock = (name, exports) => {
 mock("axios", async ({ url, data }) => {
   const ok = (d) => ({ status: 200, data: { code: "000000", description: "SUCCESS", data: d } });
   if (/loginWithPassword|refreshToken/.test(url)) return ok({ accessToken: jwt(), refreshToken: "r", gwId: "1" });
-  if (/getLastStatus/.test(url)) return ok({ items: [{ code: "2202001", value: acOn }, { code: "2208001", value: "0" }] });
+  if (/getLastStatus/.test(url)) return ok({ items: [{ code: "2202001", value: acOn }, { code: "2202099", value: purifierOn }, { code: "2208001", value: lock }] });
   if (/sendCmd/.test(url)) {
     sent.push((typeof data === "string" ? JSON.parse(data) : data).instructions);
     return { status: 200, data: reply };
@@ -50,25 +52,44 @@ test("sliders sao independentes por veiculo e recusam valores fora da faixa", ()
   acSettings.start(OTHER_VIN);
   setSlider(clients[0], VIN, "ac_temperature", "20");
   setSlider(clients[0], VIN, "ac_duration_minutes", "12");
-  setSlider(clients[0], VIN, "purifier_duration_minutes", "25");
   for (const invalid of ["16", "32", "abc", ""]) setSlider(clients[0], VIN, "ac_temperature", invalid);
-  assert.deepStrictEqual(acSettings.get(VIN), { temperature: "20", duration: "12", purifierDuration: "25" });
-  assert.deepStrictEqual(acSettings.get(OTHER_VIN), { temperature: "18", duration: "15", purifierDuration: "10" });
+  assert.deepStrictEqual(acSettings.get(VIN), { temperature: "20", duration: "12", purifier: false });
+  assert.deepStrictEqual(acSettings.get(OTHER_VIN), { temperature: "18", duration: "15", purifier: false });
 });
 
-test("A/C e purificador enviam os valores configurados", async () => {
+test("A/C envia os valores configurados", async () => {
   sent.length = 0;
   acOn = "0";
   assert.strictEqual((await carUtil.airConditioner(Actions.AirCon.TURN_ON, VIN)).result, true);
   acOn = "1";
   assert.strictEqual((await carUtil.airConditioner(Actions.AirCon.TURN_ON, VIN)).result, false);
   assert.strictEqual((await carUtil.airConditioner(Actions.AirCon.TURN_OFF, VIN)).result, true);
-  assert.strictEqual((await carUtil.airPurifier(true, VIN)).result, true);
-  assert.strictEqual((await carUtil.airPurifier(false, VIN)).result, true);
   assert.deepStrictEqual(sent, [
     { "0x04": { airConditioner: { operationTime: "12", switchOrder: "1", temperature: "20" } } },
     { "0x04": { airConditioner: { operationTime: "0", switchOrder: "2", temperature: "20" } } },
-    { "0x0C": { operationTime: "25", switchOrder: "1" } },
+  ]);
+});
+
+test("com o switch ligado, o mesmo controle liga e desliga o purificador", async () => {
+  const availability = () => clients[0].published.filter(([t]) => t.endsWith("ac_temperature/availability")).at(-1)[1];
+  sent.length = 0;
+  acOn = "0";
+  setSlider(clients[0], VIN, "purifier_mode", "ON");
+  setSlider(clients[0], VIN, "purifier_mode", "talvez");
+  assert.strictEqual(availability(), "offline");
+  assert.strictEqual(acSettings.get(OTHER_VIN).purifier, false);
+  lock = "1";
+  assert.strictEqual((await carUtil.airConditioner(Actions.AirCon.TURN_ON, VIN)).result, false);
+  lock = "0";
+  assert.strictEqual((await carUtil.airConditioner(Actions.AirCon.TURN_ON, VIN)).result, true);
+  acOn = purifierOn = "1"; // o veículo informa os dois ligados
+  assert.strictEqual((await carUtil.airConditioner(Actions.AirCon.TURN_ON, VIN)).result, false);
+  setSlider(clients[0], VIN, "purifier_mode", "OFF"); // o desligar segue o que está em uso, não o switch
+  assert.strictEqual(availability(), "online");
+  assert.strictEqual((await carUtil.airConditioner(Actions.AirCon.TURN_OFF, VIN)).result, true);
+  acOn = purifierOn = "0";
+  assert.deepStrictEqual(sent, [
+    { "0x0C": { operationTime: "12", switchOrder: "1" } },
     { "0x0C": { operationTime: "0", switchOrder: "2" } },
   ]);
 });

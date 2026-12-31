@@ -1001,7 +1001,7 @@ const carData = {
 const carUtil = {
     // Air purifier (instruction 0x0C). Start: {operationTime: minutes, switchOrder: "1"}; stop: {"0", "2"}.
     async airPurifier(on, vin) {
-        const duration = on ? acSettings.get(vin).purifierDuration : "0";
+        const duration = on ? acSettings.get(vin).duration : "0";
         printLog(LogType.INFO, `Purifier command: ${on ? "on" : "off"}, ${duration} min`);
         try {
             const data = await sendCmd({
@@ -1016,12 +1016,14 @@ const carUtil = {
             return { result: false, message: UserMessages.ERROR_EXECUTING_COMMAND("do", "purificador de ar") };
         }
     },
+    // Single control for A/C and purifier: turning on follows the purifier mode, turning off stops whichever is running.
     async airConditioner(action, vin) {
         const actualStatus = await carData.getStatus(vin);
+        const purifierOn = actualStatus?.["estado_do_purificador_de_ar"]?.value === States.AirCon.ON;
         let airConAction = "";
 
         if (actualStatus && actualStatus["estado_do_ar_condicionado"]) {
-            if ((action === Actions.AirCon.TURN_OFF && actualStatus["estado_do_ar_condicionado"].value === States.AirCon.OFF)
+            if ((action === Actions.AirCon.TURN_OFF && !purifierOn && actualStatus["estado_do_ar_condicionado"].value === States.AirCon.OFF)
                 || (action === Actions.AirCon.TURN_ON && actualStatus["estado_do_ar_condicionado"].value === States.AirCon.ON)) {
                 return { result: false, message: UserMessages.COMMAND_NOT_EXECUTED("ar-condicionado") };
             }
@@ -1032,6 +1034,9 @@ const carUtil = {
         }
         else
             airConAction = action || Actions.AirCon.TURN_OFF;
+
+        const turnOn = airConAction === Actions.AirCon.TURN_ON;
+        if (turnOn ? acSettings.get(vin).purifier : purifierOn) return carUtil.airPurifier(turnOn, vin);
 
         try {
             const ac = acSettings.get(vin);

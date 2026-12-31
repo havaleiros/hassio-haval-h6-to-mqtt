@@ -39,7 +39,4 @@ configuration:
     description: "Somente valor inicial (17–31). Após a inicialização, ajuste diretamente pelo slider 'Temperatura do A/C' no Home Assistant."
   ac_duration_minutes:
     name: "Duração inicial do A/C (minutos)"
-    description: "Somente valor inicial (5–30). Após a inicialização, ajuste diretamente pelo slider 'Duração do A/C' no Home Assistant."
-  purifier_duration_minutes:
-    name: "Duração inicial do purificador (minutos)"
-    description: "Somente valor inicial (5–30). Após a inicialização, ajuste diretamente pelo slider 'Duração do purificador' no Home Assistant."
+    description: "Somente valor inicial (5–30). Após a inicialização, ajuste diretamente pelo slider 'Duração do A/C e do purificador' no Home Assistant."

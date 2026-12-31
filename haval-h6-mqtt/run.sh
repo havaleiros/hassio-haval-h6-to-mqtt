@@ -31,17 +31,12 @@ if bashio::config.has_value 'ac_duration_minutes'; then
 else
   export AC_DURATION_MINUTES="15"
 fi
-if bashio::config.has_value 'purifier_duration_minutes'; then
-  export PURIFIER_DURATION_MINUTES=$(bashio::config 'purifier_duration_minutes')
-else
-  export PURIFIER_DURATION_MINUTES="10"
-fi
 bashio::log.info "Username: ${USERNAME}."
 bashio::log.info "VIN: ${VIN}."
 bashio::log.info "Refresh time: ${REFRESH_TIME}."
 bashio::log.info "GWM MQTT enabled: ${GWM_MQTT_ENABLED}."
 bashio::log.info "Log Level: ${LOG_LEVEL}."
-bashio::log.info "A/C initial values: ${AC_TEMPERATURE} °C, ${AC_DURATION_MINUTES} min, Purifier: ${PURIFIER_DURATION_MINUTES} min."
+bashio::log.info "A/C initial values: ${AC_TEMPERATURE} °C, ${AC_DURATION_MINUTES} min."
 
 bashio::log.info "Starting service."
 npm run start

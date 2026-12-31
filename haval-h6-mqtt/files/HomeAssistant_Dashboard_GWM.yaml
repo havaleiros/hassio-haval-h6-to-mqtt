@@ -48,6 +48,7 @@ views:
           - sensor.gwmbrasil_${VEICULO}_vidro_traseiro_direito
           - sensor.gwmbrasil_${VEICULO}_vidro_traseiro_esquerdo
           - button.gwmbrasil_${VEICULO}_ativacao_do_ar_condicionado
+          - switch.gwmbrasil_${VEICULO}_purifier_mode
           - button.gwmbrasil_${VEICULO}_interromper_carregamento
           - button.gwmbrasil_${VEICULO}_historico_de_carregamento
           - sensor.gwmbrasil_${VEICULO}_status_message
@@ -1520,75 +1521,6 @@ views:
                         === 'off' ? 'Desligado' :
                         states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado'].state
                         === 'on' ? 'Ligado' : 'Desconhecido'}
-                    - type: custom:mushroom-template-card
-                      primary: Ligar A/C
-                      icon: mdi:fan-clock
-                      secondary: >-
-                        Acionar por {{
-                        states('number.gwmbrasil_${VEICULO}_ac_duration_minutes') | int(15)
-                        }} minutos em {{
-                        states('number.gwmbrasil_${VEICULO}_ac_temperature') | int(18)
-                        }}°C
-                      entity: button.gwmbrasil_${VEICULO}_ativacao_do_ar_condicionado
-                      hold_action:
-                        action: none
-                      tap_action:
-                        action: toggle
-                        confirmation:
-                          text: >-
-                            Tem certeza de que deseja ligar o ar condicionado? O
-                            veículo tem que estar trancado, desligado e, para
-                            modelos PHEV, não pode estar em carregamento ou com
-                            o plugue conectado.
-                      card_mod:
-                        style: >
-                          :host {
-                            display: ${
-                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado'].state
-
-                          === 'on' ? 'none' :
-
-                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava'].state
-
-                          === 'on' ? 'none' :
-
-                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor'].state
-
-                          === '1' ? 'none' : 'block' }
-                    - type: custom:mushroom-template-card
-                      primary: Desligar A/C
-                      icon: mdi:fan-off
-                      secondary: O ar condicionado está ligado
-                      entity: button.gwmbrasil_${VEICULO}_desligar_ar_condicionado
-                      hold_action:
-                        action: none
-                      tap_action:
-                        action: toggle
-                        confirmation:
-                          text: Tem certeza de que deseja desligar o ar condicionado?
-                      card_mod:
-                        style: >
-                          :host {
-                            display: ${
-                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado'].state === 'on'
-
-                          && states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava'].state === 'off'
-
-                          ? 'block' : 'none' }
-                    - entity: number.gwmbrasil_${VEICULO}_ac_temperature
-                      name: Temperatura do A/C
-                      card_mod:
-                        style: |
-                          .state {
-                            flex-shrink: 0;
-                          }
-                    - entity: number.gwmbrasil_${VEICULO}_ac_duration_minutes
-                      name: Duração do A/C
-                      card_mod:
-                        style: |
-                          .state {
-                            flex-shrink: 0;
-                          }
                     - type: custom:template-entity-row
                       entity: >-
                         binary_sensor.gwmbrasil_${VEICULO}_estado_do_purificador_de_ar
@@ -1608,74 +1540,144 @@ views:
                             {% endif %} !important;
                           }              
                     - type: custom:mushroom-template-card
-                      primary: Ligar purificador
-                      icon: mdi:air-purifier
+                      primary: >-
+                        ${ states['switch.gwmbrasil_'+VEICULO.toLowerCase()+'_purifier_mode']?.state === 'on' ?
+                        'Ligar purificador' :
+                        'Ligar A/C' }
+                      icon: >-
+                        ${ states['switch.gwmbrasil_'+VEICULO.toLowerCase()+'_purifier_mode']?.state === 'on' ?
+                        'mdi:air-purifier' :
+                        'mdi:fan-clock' }
                       secondary: >-
                         Acionar por {{
-                        states('number.gwmbrasil_${VEICULO}_purifier_duration_minutes') | int(10)
-                        }} minutos
-                      entity: button.gwmbrasil_${VEICULO}_ligar_purificador_de_ar
+                        states('number.gwmbrasil_${VEICULO}_ac_duration_minutes') | int(15)
+                        }} minutos{{ '' if
+                        is_state('switch.gwmbrasil_${VEICULO}_purifier_mode', 'on') else ' em ' ~
+                        (states('number.gwmbrasil_${VEICULO}_ac_temperature') | int(18)) ~ '°C' }}
+                      entity: button.gwmbrasil_${VEICULO}_ativacao_do_ar_condicionado
                       hold_action:
                         action: none
                       tap_action:
                         action: toggle
                         confirmation:
                           text: >-
-                            Tem certeza de que deseja ligar o purificador? O motor e o ar
-                            condicionado também podem ser ligados: não use em local fechado.
-                            O veículo tem que estar trancado, desligado e, para modelos PHEV,
-                            não pode estar em carregamento ou com o plugue conectado.
+                            ${ states['switch.gwmbrasil_'+VEICULO.toLowerCase()+'_purifier_mode']?.state === 'on' ?
+                            'Tem certeza de que deseja ligar o purificador? O motor e o ar condicionado também podem ser ligados: não use em local fechado. O veículo tem que estar trancado, desligado e, para modelos PHEV, não pode estar em carregamento ou com o plugue conectado.' :
+                            'Tem certeza de que deseja ligar o ar condicionado? O veículo tem que estar trancado, desligado e, para modelos PHEV, não pode estar em carregamento ou com o plugue conectado.' }
                       card_mod:
                         style: >
                           :host {
                             display: ${
-                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar'].state
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado']?.state === 'on' ||
 
-                          === 'on' ? 'none' :
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on' ||
 
-                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava'].state
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava']?.state !== 'off' ||
 
-                          === 'on' ? 'none' :
+                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor']?.state === '1'
 
-                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor'].state
-
-                          === '1' ? 'none' :
-
-                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_modelo_do_veiculo'].state.includes('TANK')
-
-                          ? 'none' : 'block' }
+                          ? 'none' : 'block'
+                          }
+                          }
                     - type: custom:mushroom-template-card
-                      primary: Desligar purificador
-                      icon: mdi:air-purifier-off
-                      secondary: O purificador está ligado
-                      entity: button.gwmbrasil_${VEICULO}_desligar_purificador_de_ar
+                      primary: >-
+                        ${ states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on' ?
+                        'Desligar purificador' :
+                        'Desligar A/C' }
+                      icon: >-
+                        ${ states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on' ?
+                        'mdi:air-purifier-off' :
+                        'mdi:fan-off' }
+                      secondary: >-
+                        ${ states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on' ?
+                        'O purificador está ligado' :
+                        'O ar condicionado está ligado' }
+                      entity: button.gwmbrasil_${VEICULO}_desligar_ar_condicionado
                       hold_action:
                         action: none
                       tap_action:
                         action: toggle
                         confirmation:
-                          text: Tem certeza de que deseja desligar o purificador?
+                          text: >-
+                            ${ states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on' ?
+                            'Tem certeza de que deseja desligar o purificador?' :
+                            'Tem certeza de que deseja desligar o ar condicionado?' }
                       card_mod:
                         style: >
                           :host {
                             display: ${
-                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar'].state === 'on'
+                          (states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado']?.state === 'on' ||
 
-                          && !states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_modelo_do_veiculo'].state.includes('TANK')
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on') &&
 
-                          ? 'block' : 'none' }
-                    - entity: number.gwmbrasil_${VEICULO}_purifier_duration_minutes
-                      name: Duração do purificador
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava']?.state === 'off'
+
+                          ? 'block' : 'none'
+                          }
+                          }
+                    - entity: switch.gwmbrasil_${VEICULO}_purifier_mode
+                      name: Usar purificador de ar
                       card_mod:
-                        style: |
+                        style: >
+                          :host {
+                            display: ${
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado']?.state === 'on' ||
+
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on' ||
+
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava']?.state !== 'off' ||
+
+                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor']?.state === '1'
+
+                          || states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_modelo_do_veiculo']?.state?.includes('TANK')
+
+                          ? 'none' : 'block'
+                          }
+                          }
+                    - entity: number.gwmbrasil_${VEICULO}_ac_temperature
+                      name: Temperatura do A/C
+                      card_mod:
+                        style: >
                           .state {
                             flex-shrink: 0;
                           }
+
                           :host {
-                            {% set modelo = states('sensor.gwmbrasil_${VEICULO}_modelo_do_veiculo').split(' ') %}
-                            {% if 'TANK' in modelo %}
-                              display: none
-                            {% endif %} !important;
+                            display: ${
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado']?.state === 'on' ||
+
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on' ||
+
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava']?.state !== 'off' ||
+
+                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor']?.state === '1'
+
+                          ? 'none' : 'block'
+                          }
+                          }
+                    - entity: number.gwmbrasil_${VEICULO}_ac_duration_minutes
+                      name: >-
+                        ${ states['switch.gwmbrasil_'+VEICULO.toLowerCase()+'_purifier_mode']?.state === 'on' ?
+                        'Duração do purificador' :
+                        'Duração do A/C' }
+                      card_mod:
+                        style: >
+                          .state {
+                            flex-shrink: 0;
+                          }
+
+                          :host {
+                            display: ${
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado']?.state === 'on' ||
+
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar']?.state === 'on' ||
+
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava']?.state !== 'off' ||
+
+                          states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor']?.state === '1'
+
+                          ? 'none' : 'block'
+                          }
                           }
                   card_mod:
                     style: |

@@ -1,6 +1,6 @@
 {
   "name": "GWM Brasil com MQTT",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "slug": "hassio_haval_h6_to_mqtt",
   "description": "Integração com o Home Assistant usando MQTT para veículos GWM.",
   "init": false,
@@ -22,8 +22,7 @@
     "gwm_mqtt_enabled": false,
     "log_level": "INFO",
     "ac_temperature": 18,
-    "ac_duration_minutes": 15,
-    "purifier_duration_minutes": 10
+    "ac_duration_minutes": 15
   },
   "schema": {
     "gwm_username": "email",
@@ -39,7 +38,6 @@
     "gwm_mqtt_enabled": "bool?",
     "log_level": "list(INFO|ERROR|DEBUG)",
     "ac_temperature": "int(17,31)?",
-    "ac_duration_minutes": "int(5,30)?",
-    "purifier_duration_minutes": "int(5,30)?"
+    "ac_duration_minutes": "int(5,30)?"
   }
 }

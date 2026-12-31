@@ -1,9 +1,9 @@
 # Changelog
-## [Não lançado]
+## [1.1.1] - 2026-12-30
 ### Adicionado
-- Sliders MQTT Discovery para Temperatura do A/C (17–31 °C), Duração do A/C (5–30 min) e Duração do Purificador (5–30 min) com persistência via MQTT retain e isolamento por VIN (#35, com base no #31). Contribuição de @ericardobr e @zeusalex.
-- Botões acionáveis para Ligar e Desligar o Purificador de Ar (`clearAir` / código `0x0C`).
-- Modelo de dashboard: temperatura e duração do A/C, duração do purificador e botões para desligar o A/C e ligar ou desligar o purificador.
+- Sliders MQTT Discovery para a temperatura do A/C (17–31 °C) e a duração do A/C e do purificador (5–30 min), com persistência via MQTT retain e isolamento por VIN (#35, com base no #31). Contribuição de @ericardobr e @zeusalex.
+- Purificador de ar (código `0x0C`): com o switch `Usar purificador de ar` ligado, o botão `Ativação do ar condicionado` liga o purificador no lugar do A/C.
+- Modelo de dashboard: controle único do A/C e do purificador, exibido somente com o veículo trancado.
 - Validação local do formato do PIN (6 dígitos) na inicialização e tratamento explícito dos códigos de PIN (`308013`, `308002`, `308011`) no retorno de comandos remotos com instrução objetiva (`Configurações do carro -> PIN`).
 - Inclusão dos carimbos de satélite da GWM (`gps_acquisition_time` e `gps_acquisition_epoch_ms`) nos atributos do `device_tracker` e criação da entidade de timestamp `sensor...horario_de_aquisicao_gps` (`device_class: timestamp`).
 
@@ -11,7 +11,7 @@
 - O A/C passa a usar os valores dos sliders. Se nada for ajustado, continua em 18 °C por 15 minutos.
 
 ### Consertado
-- Desligamento seguro do ar-condicionado com envio explícito de `switchOrder: "2"` e `operationTime: "0"`, pelo novo botão `Desligar ar condicionado`. O botão `Ativação do ar condicionado` continua somente ligando.
+- Desligamento seguro do ar-condicionado com envio explícito de `switchOrder: "2"` e `operationTime: "0"`, pelo novo botão `Desligar ar condicionado`, que também desliga o purificador. O botão `Ativação do ar condicionado` continua somente ligando.
 - `Estado do Controle de Carga` só fica ligado quando o veículo está de fato carregando (`Estado da Carga` igual a 1). Antes, podia ficar ligado com o veículo aguardando a recarga.
 - O aviso de revisão não aparece mais antes dos 11.000 km e passa a aparecer nos múltiplos exatos de 12.000 km (#30, #32). Contribuição de @zeusalex.
 
