@@ -1557,6 +1557,11 @@ views:
                           === '1' ? 'none' : 'block' }
                     - entity: number.gwmbrasil_${VEICULO}_ac_duration_minutes
                       name: Duração do A/C
+                      card_mod:
+                        style: |
+                          .state {
+                            flex-shrink: 0;
+                          }
                     - type: custom:template-entity-row
                       entity: >-
                         binary_sensor.gwmbrasil_${VEICULO}_estado_do_purificador_de_ar
@@ -1616,6 +1621,9 @@ views:
                       name: Duração do purificador
                       card_mod:
                         style: |
+                          .state {
+                            flex-shrink: 0;
+                          }
                           :host {
                             {% set modelo = states('sensor.gwmbrasil_${VEICULO}_modelo_do_veiculo').split(' ') %}
                             {% if 'TANK' in modelo %}
