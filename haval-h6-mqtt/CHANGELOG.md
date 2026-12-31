@@ -3,7 +3,7 @@
 ### Adicionado
 - Sliders MQTT Discovery para Temperatura do A/C (17–31 °C), Duração do A/C (5–30 min) e Duração do Purificador (5–30 min) com persistência via MQTT retain e isolamento por VIN (#35, com base no #31). Contribuição de @ericardobr e @zeusalex.
 - Botões acionáveis para Ligar e Desligar o Purificador de Ar (`clearAir` / código `0x0C`).
-- Modelo de dashboard: duração do A/C e do purificador, e botão para ligar o purificador.
+- Modelo de dashboard: temperatura e duração do A/C, duração do purificador e botões para desligar o A/C e ligar ou desligar o purificador.
 - Validação local do formato do PIN (6 dígitos) na inicialização e tratamento explícito dos códigos de PIN (`308013`, `308002`, `308011`) no retorno de comandos remotos com instrução objetiva (`Configurações do carro -> PIN`).
 - Inclusão dos carimbos de satélite da GWM (`gps_acquisition_time` e `gps_acquisition_epoch_ms`) nos atributos do `device_tracker` e criação da entidade de timestamp `sensor...horario_de_aquisicao_gps` (`device_class: timestamp`).
 

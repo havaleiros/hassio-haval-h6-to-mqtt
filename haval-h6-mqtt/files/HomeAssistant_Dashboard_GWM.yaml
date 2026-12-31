@@ -1555,6 +1555,33 @@ views:
                           states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor'].state
 
                           === '1' ? 'none' : 'block' }
+                    - type: custom:mushroom-template-card
+                      primary: Desligar A/C
+                      icon: mdi:fan-off
+                      secondary: O ar condicionado está ligado
+                      entity: button.gwmbrasil_${VEICULO}_desligar_ar_condicionado
+                      hold_action:
+                        action: none
+                      tap_action:
+                        action: toggle
+                        confirmation:
+                          text: Tem certeza de que deseja desligar o ar condicionado?
+                      card_mod:
+                        style: >
+                          :host {
+                            display: ${
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_ar_condicionado'].state === 'on'
+
+                          && states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava'].state === 'off'
+
+                          ? 'block' : 'none' }
+                    - entity: number.gwmbrasil_${VEICULO}_ac_temperature
+                      name: Temperatura do A/C
+                      card_mod:
+                        style: |
+                          .state {
+                            flex-shrink: 0;
+                          }
                     - entity: number.gwmbrasil_${VEICULO}_ac_duration_minutes
                       name: Duração do A/C
                       card_mod:
@@ -1617,6 +1644,26 @@ views:
                           states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_modelo_do_veiculo'].state.includes('TANK')
 
                           ? 'none' : 'block' }
+                    - type: custom:mushroom-template-card
+                      primary: Desligar purificador
+                      icon: mdi:air-purifier-off
+                      secondary: O purificador está ligado
+                      entity: button.gwmbrasil_${VEICULO}_desligar_purificador_de_ar
+                      hold_action:
+                        action: none
+                      tap_action:
+                        action: toggle
+                        confirmation:
+                          text: Tem certeza de que deseja desligar o purificador?
+                      card_mod:
+                        style: >
+                          :host {
+                            display: ${
+                          states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_purificador_de_ar'].state === 'on'
+
+                          && !states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_modelo_do_veiculo'].state.includes('TANK')
+
+                          ? 'block' : 'none' }
                     - entity: number.gwmbrasil_${VEICULO}_purifier_duration_minutes
                       name: Duração do purificador
                       card_mod:
