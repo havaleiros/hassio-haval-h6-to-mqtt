@@ -1577,7 +1577,7 @@ views:
                           states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor']?.state === '1'
 
                           ? 'none' : 'block'
-                          }
+                          } !important;
                           }
                     - type: custom:mushroom-template-card
                       primary: >-
@@ -1613,7 +1613,7 @@ views:
                           states['binary_sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_da_trava']?.state === 'off'
 
                           ? 'block' : 'none'
-                          }
+                          } !important;
                           }
                     - entity: switch.gwmbrasil_${VEICULO}_purifier_mode
                       name: Usar purificador de ar
@@ -1632,7 +1632,7 @@ views:
                           || states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_modelo_do_veiculo']?.state?.includes('TANK')
 
                           ? 'none' : 'block'
-                          }
+                          } !important;
                           }
                     - entity: number.gwmbrasil_${VEICULO}_ac_temperature
                       name: Temperatura do A/C
@@ -1653,7 +1653,7 @@ views:
                           states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor']?.state === '1'
 
                           ? 'none' : 'block'
-                          }
+                          } !important;
                           }
                     - entity: number.gwmbrasil_${VEICULO}_ac_duration_minutes
                       name: >-
@@ -1677,7 +1677,7 @@ views:
                           states['sensor.gwmbrasil_'+VEICULO.toLowerCase()+'_estado_do_motor']?.state === '1'
 
                           ? 'none' : 'block'
-                          }
+                          } !important;
                           }
                   card_mod:
                     style: |
